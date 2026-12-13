@@ -1,43 +1,38 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
+# Dependencies and generated web/native development caches.
 node_modules/
-
-# Expo
-.expo/
 dist/
-web-build/
-expo-env.d.ts
+.expo/
+coverage/
+.artifacts/
+__pycache__/
+.pytest_cache/
+.venv/
+*.tsbuildinfo
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+docs/screenshots/
 
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
+# Local databases, credentials and signing keys must never be committed.
+data/
+.env
+.env.*
+!.env.example
+.npmrc
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.pem
 *.key
+*.jks
+*.keystore
+*.p12
+*.pfx
+credentials.json
 *.mobileprovision
 
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-example
-
-# generated native folders
-/ios
-/android
+# The signed public Android release belongs at downloads/feasts-at-k.apk.
+*.apk
+!downloads/feasts-at-k.apk
