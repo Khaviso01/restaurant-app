@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: feasts-at-k
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: ENABLE_LEGACY_TEST_CARDS
+        value: "false"
+      - key: ENABLE_TEST_PAYMENTS
+        value: "false"
+      - key: REQUIRE_EMAIL
+        value: "true"
+      - key: REQUIRE_DATABASE_URL
+        value: "true"
