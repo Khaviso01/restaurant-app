@@ -1,0 +1,41 @@
+# Both web exports are rebuilt inside Docker from the locked sources.
+**/node_modules
+**/dist
+**/.expo
+**/coverage
+**/.artifacts
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/*.tsbuildinfo
+**/*.pyc
+**/*.log
+**/.DS_Store
+**/Thumbs.db
+.git
+data
+**/*.sqlite*
+**/*.db
+**/*.db-wal
+**/*.db-shm
+
+# Build context must not include environment secrets or APK signing keys.
+**/.env
+**/.env.*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pfx
+**/credentials.json
+**/*.mobileprovision
+
+# Documentation and test fixtures are repository-only, not runtime assets.
+docs
+tests
+server/*.test.mjs
+*.zip
+**/*.apk
+!downloads/feasts-at-k.apk

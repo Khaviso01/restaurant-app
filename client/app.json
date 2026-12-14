@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Feasts at K",
+    "slug": "feasts-at-k",
+    "version": "2.0.0",
+    "orientation": "default",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "android": {
+      "package": "com.feastsatk.app"
+    },
+    "ios": {
+      "bundleIdentifier": "com.feastsatk.app",
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "scheme": "feastsatk"
+  }
+}
