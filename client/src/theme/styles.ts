@@ -1,0 +1,87 @@
+import { StyleSheet } from "react-native";
+import { color, font } from "./tokens";
+
+// Shared styles logic.
+export const s = StyleSheet.create({
+  container: { width: "100%", maxWidth: 1200, alignSelf: "center" },
+  section: { paddingHorizontal: 24, paddingVertical: 32 },
+  button: {
+    backgroundColor: color.ink,
+    borderRadius: 999,
+    paddingVertical: 13,
+    paddingHorizontal: 20,
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 9,
+  },
+  secondary: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: color.ink,
+  },
+  input: {
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: "#fff",
+    fontFamily: font.regular,
+    fontSize: 14,
+    color: color.ink,
+  },
+  card: {
+    padding: 20,
+    borderColor: color.border,
+    borderWidth: 1,
+    borderRadius: 22,
+    backgroundColor: "#fff",
+    gap: 14,
+  },
+  // Borderless food cards retain the existing image inset and rounded corners.
+  foodCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 8,
+    overflow: "hidden",
+  },
+  muted: { color: color.muted, lineHeight: 21 },
+  stepper: {
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: 999,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  stepButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  choice: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+    padding: 13,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: 12,
+  },
+  check: {
+    width: 21,
+    height: 21,
+    borderRadius: 7,
+    borderColor: "#AAA",
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: 10 },
+  line: { height: 1, backgroundColor: color.border },
+  page: { flex: 1, backgroundColor: color.canvas },
+});
