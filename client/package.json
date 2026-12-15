@@ -1,22 +1,23 @@
 {
-  "name": "feasts-at-k",
+  "name": "feasts-at-k-client",
   "private": true,
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env server/index.mjs",
+    "start": "expo start",
     "test": "node --experimental-strip-types --test server/*.test.mjs tests/analytics.test.mjs",
-    "build": "npm --prefix client run build && npm --prefix admin run build",
+    "build": "expo export --platform web",
     "setup": "npm ci && npm --prefix client ci && npm --prefix admin ci",
     "dev": "npm --prefix client start",
     "dev:client": "npm --prefix client start",
     "dev:admin": "npm --prefix admin start",
-    "typecheck": "npm --prefix client run typecheck && npm --prefix admin run typecheck"
+    "typecheck": "tsc --noEmit"
   },
   "engines": {
     "node": ">=22.13"
   },
   "dependencies": {
     "pg": "8.23.1"
-  }
+  },
+  "main": "expo-router/entry"
 }

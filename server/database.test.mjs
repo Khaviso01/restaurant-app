@@ -1,0 +1,93 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { openDatabase, ensureSchema, postgresSql } from "./database.mjs";
+import { copySqliteToEmptyDatabase } from "./migrate-sqlite.mjs";
+
+test("PostgreSQL placeholders remain parameterized", () => {
+  assert.equal(
+    postgresSql("SELECT * FROM users WHERE email=? AND role=?"),
+    "SELECT * FROM users WHERE email=$1 AND role=$2",
+  );
+});
+
+test("migration preserves users and orders, excludes demo accounts and sessions, and refuses an occupied target", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "feasts-migration-"));
+  const path = join(dir, "source.sqlite");
+  const source = await openDatabase({ dbPath: path });
+  const target = await openDatabase({ dbPath: ":memory:" });
+  try {
+    await ensureSchema(source);
+    await source.run(
+      "INSERT INTO users VALUES (?,?,?,?,?)",
+      "real",
+      "real@example.test",
+      "hash",
+      "customer",
+      "{}",
+    );
+    await source.run(
+      "INSERT INTO users VALUES (?,?,?,?,?)",
+      "demo",
+      "customer@feasts.test",
+      "hash",
+      "customer",
+      "{}",
+    );
+    await source.run(
+      "INSERT INTO sessions VALUES (?,?,?)",
+      "token",
+      "real",
+      123,
+    );
+    await source.run("INSERT INTO menu (id,data) VALUES (?,?)", "burger", "{}");
+    await source.run("INSERT INTO settings VALUES (1,?)", "{}");
+    await source.run(
+      "INSERT INTO orders VALUES (?,?,?,?)",
+      "order1",
+      "real",
+      "2026-12-12",
+      '{"requestId":"1"}',
+    );
+    await source.run(
+      "INSERT INTO orders VALUES (?,?,?,?)",
+      "order2",
+      "demo",
+      "2026-12-12",
+      '{"requestId":"2"}',
+    );
+    await source.run(
+      "INSERT INTO favourites VALUES (?,?,?)",
+      "real",
+      "order1",
+      "2026-12-12",
+    );
+    await source.run(
+      "INSERT INTO favourites VALUES (?,?,?)",
+      "demo",
+      "order2",
+      "2026-12-12",
+    );
+    assert.deepEqual(await copySqliteToEmptyDatabase(path, target), {
+      users: 1,
+      menu: 1,
+      settings: 1,
+      orders: 1,
+      favourites: 1,
+    });
+    assert.equal((await target.get("SELECT id FROM users")).id, "real");
+    assert.equal(
+      (await target.get("SELECT order_id FROM favourites")).order_id,
+      "order1",
+    );
+    assert.equal((await target.all("SELECT * FROM sessions")).length, 0);
+    await assert.rejects(copySqliteToEmptyDatabase(path, target), /not empty/);
+    assert.equal((await source.all("SELECT * FROM users")).length, 2);
+  } finally {
+    await source.close();
+    await target.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

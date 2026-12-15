@@ -1,5 +1,5 @@
 {
-  "name": "restaurant-app",
+  "name": "feasts-at-k",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
@@ -17,6 +17,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -32,12 +33,15 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
+    "start": "node --env-file-if-exists=.env server/index.mjs",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build": "npm --prefix client run build && npm --prefix admin run build",
+    "setup": "npm ci && npm --prefix client ci && npm --prefix admin ci",
+    "typecheck": "npm --prefix client run typecheck && npm --prefix admin run typecheck"
   },
   "private": true
 }
