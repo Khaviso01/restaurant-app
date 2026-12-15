@@ -17,7 +17,16 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "pg": "8.23.1"
+    "@expo-google-fonts/geist": "^0.4.2",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@reduxjs/toolkit": "^2.16.0",
+    "lucide-react-native": "^0.544.0",
+    "pg": "8.23.1",
+    "react-native-svg": "^15.12.1",
+    "react-redux": "^9.3.1"
   },
-  "main": "expo-router/entry"
+  "main": "expo-router/entry",
+  "devDependencies": {
+    "@types/node": "^24.19.5"
+  }
 }
