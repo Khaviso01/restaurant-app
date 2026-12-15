@@ -1,4 +1,4 @@
-// Fixed sandbox instruments only. Never collect or store real card numbers or CVVs.
+// Fixed sandbox payment methods for testing without collecting real card details.
 export const testCards = [
   { id: "test-visa", brand: "Visa", last4: "4242", label: "Visa test card" },
   {
@@ -7,6 +7,8 @@ export const testCards = [
     last4: "4444",
     label: "Mastercard test card",
   },
+
+  // Simulate declined transactions to test payment failure handling.
   {
     id: "test-decline",
     brand: "Visa",
@@ -15,4 +17,5 @@ export const testCards = [
   },
 ];
 
+// Retrieve an approved sandbox payment method using its unique identifier.
 export const findTestCard = (id) => testCards.find((card) => card.id === id);
