@@ -1,34 +1,17 @@
-import { Utensils } from "lucide-react-native";
-import { View } from "react-native";
-import { color } from "../../theme/tokens";
-import { T } from "../common/Typography";
+import { Image } from "react-native";
 
-// Render logo with typed properties.
+// Display the restaurant's custom logo across the application.
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}>
-      <View
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 11,
-          backgroundColor: light ? "white" : color.ink,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Utensils size={18} color={light ? color.ink : "white"} />
-      </View>
-      <T
-        weight="bold"
-        style={{
-          fontSize: 18,
-          letterSpacing: -0.9,
-          color: light ? "white" : color.ink,
-        }}
-      >
-        feasts at k.
-      </T>
-    </View>
+    <Image
+      source={require("../../../assets/feasts-at-k-logo.png")}
+      accessibilityLabel="Feasts at K"
+      resizeMode="contain"
+      style={{
+        width: 150,
+        height: 42,
+        tintColor: light ? "#FFFFFF" : undefined,
+      }}
+    />
   );
 }
