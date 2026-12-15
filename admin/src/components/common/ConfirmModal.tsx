@@ -3,8 +3,7 @@ import { color } from "../../theme/tokens";
 import { Button } from "./Button";
 import { T } from "./Typography";
 
-// Reusable confirmation modal for actions requiring explicit user approval.
-// Dismissing or cancelling never triggers the destructive action.
+// Shared modal: dismissing or cancelling never executes the destructive action.
 export function ConfirmModal({
   visible,
   title,
@@ -27,7 +26,6 @@ export function ConfirmModal({
       animationType="fade"
       onRequestClose={onCancel}
     >
-      {/* Centre the confirmation dialog over a dimmed background. */}
       <View
         style={{
           flex: 1,
@@ -37,14 +35,11 @@ export function ConfirmModal({
           backgroundColor: "rgba(18,18,18,.46)",
         }}
       >
-        {/* Allow dismissal by pressing outside the dialog. */}
         <Pressable
           accessibilityLabel="Dismiss confirmation"
           onPress={onCancel}
           style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
         />
-
-        {/* Maintain a responsive dialog width and modal accessibility. */}
         <View
           accessibilityViewIsModal
           style={{
@@ -59,11 +54,7 @@ export function ConfirmModal({
           <T weight="semi" style={{ fontSize: 23, letterSpacing: -0.6 }}>
             {title}
           </T>
-
           <T style={{ color: color.muted, lineHeight: 22 }}>{description}</T>
-
-          {/* Keep cancellation and confirmation actions separate
-              to prevent accidental execution. */}
           <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
             <Button
               label="Cancel"

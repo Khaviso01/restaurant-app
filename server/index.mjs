@@ -1,39 +1,37 @@
+import { createPaystack } from "./paystack.mjs";
 import {
-  createHash,
-  randomBytes,
-  randomUUID,
-  scryptSync,
-  timingSafeEqual,
-} from "node:crypto";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
-import http from "node:http";
-import { dirname, extname, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import { ensureSchema, openDatabase } from "./database.mjs";
-import {
-  changedMessage,
-  createMailer,
-  orderMessage,
-  queueEmail,
-  resetMessage,
-  startOutbox,
-} from "./email.mjs";
-import {
-  activePayment,
   createPaymentService,
+  activePayment,
   lockCustomer,
 } from "./payment-service.mjs";
-import { createPaystack } from "./paystack.mjs";
-import { restaurant, seedMenu } from "./seed.mjs";
-import { findTestCard, testCards } from "./test-payments.mjs";
+import { testCards, findTestCard } from "./test-payments.mjs";
+import http from "node:http";
+import {
+  createMailer,
+  resetMessage,
+  changedMessage,
+  orderMessage,
+  queueEmail,
+  startOutbox,
+} from "./email.mjs";
+import { openDatabase, ensureSchema } from "./database.mjs";
+import {
+  randomUUID,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+  createHash,
+} from "node:crypto";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { extname, resolve, dirname, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { seedMenu, restaurant } from "./seed.mjs";
 
-// Resolve application paths relative to the server module.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
-// Validate and normalise required text fields before processing requests.
 const text = (value, name, max = 300) => {
   if (typeof value !== "string" || !value.trim() || value.length > max)
     fail(400, "Enter a valid " + name + ".");
@@ -61,7 +59,6 @@ function passwordHash(password) {
   const salt = randomBytes(16).toString("hex");
   return salt + ":" + scryptSync(password, salt, 64).toString("hex");
 }
-// Compare derived password hashes using a timing-safe comparison.
 function verifyPassword(password, stored) {
   if (typeof password !== "string" || password.length > 128) return false;
   const [salt, hash] = stored.split(":");
@@ -129,7 +126,6 @@ export async function createServer({
     await db.close();
     throw error;
   }
-  // Control whether sandbox transactions appear in administrator order records.
   const includeSandboxOrders =
     testPayments ||
     paystack?.mode === "test" ||
@@ -143,7 +139,6 @@ export async function createServer({
     order.payment?.mode !== "simulation" &&
     (!["test-card", "paystack-test"].includes(order.payment?.mode) ||
       includeSandboxOrders);
-  // Expose account details without retaining legacy card data in production responses.
   const profile = (row) => {
     const { cardId, ...details } = parse(row.profile);
     return {
@@ -156,7 +151,6 @@ export async function createServer({
         : {}),
     };
   };
-  // Validate registration details and enforce unique account emails.
   async function createUser(data, role = "customer") {
     const e = email(data.email);
     if (retired(e)) fail(400, "This email address is reserved.");
@@ -239,7 +233,6 @@ export async function createServer({
     );
     return Number(result.attempts) > max;
   }
-  // Store only the hashed session token with a seven-day expiry.
   async function session(user, conn = db) {
     const token = randomBytes(32).toString("hex");
     await conn.run(
@@ -252,7 +245,6 @@ export async function createServer({
   }
   // Equal-cost password verification prevents a fast response for unknown accounts.
   const dummyPassword = passwordHash(randomBytes(32).toString("hex"));
-  // Authenticate bearer tokens and enforce administrator permissions when required.
   async function auth(req, admin = false) {
     const t = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
     if (!t) fail(401, "Please sign in first.");
@@ -291,7 +283,6 @@ export async function createServer({
     );
     return row ? parse(row.data) : undefined;
   }
-  // Validate menu fields, modifier identifiers, selection limits and prices.
   function validateItem(input, id) {
     const groups = Array.isArray(input.groups) ? input.groups : [];
     if (groups.length > 12) fail(400, "Too many option groups.");
@@ -465,7 +456,6 @@ export async function createServer({
     }
     return draft;
   }
-  // Map supported static assets to their HTTP content types.
   const mime = {
     ".html": "text/html",
     ".js": "application/javascript",
@@ -478,7 +468,6 @@ export async function createServer({
     ".svg": "image/svg+xml",
     ".ico": "image/x-icon",
   };
-  // Calculate the authoritative order total and reject stale checkout prices.
   async function makeOrder(u, body, requestId) {
     const lines = await priceOrder(body.lines),
       subtotal = lines.reduce((s, l) => s + l.total, 0),
@@ -510,7 +499,6 @@ export async function createServer({
       status: "Pending",
     };
   }
-  // Connect the payment service to order creation and transactional email delivery.
   const payments = createPaymentService({
     db,
     paystack,
@@ -518,7 +506,6 @@ export async function createServer({
     mailer,
     outbox,
   });
-  // Handle API requests, application assets and public downloads.
   const server = http.createServer(async (req, res) => {
     const send = (status, data) => {
       res.writeHead(status, {
@@ -531,7 +518,6 @@ export async function createServer({
       const url = new URL(req.url, "http://localhost");
       const p = url.pathname;
       const method = req.method;
-      // Configure cross-origin access and common response security headers.
       const allowed = process.env.ALLOWED_ORIGIN || "*";
       res.setHeader("Access-Control-Allow-Origin", allowed);
       res.setHeader(
@@ -636,7 +622,6 @@ export async function createServer({
         });
         return res.end();
       }
-      // Parse bounded JSON request bodies before dispatching API routes.
       let body = {};
       if (["POST", "PUT"].includes(method)) {
         let raw = "";
@@ -652,12 +637,10 @@ export async function createServer({
         if (!body || typeof body !== "object" || Array.isArray(body))
           fail(400, "Invalid request.");
       }
-      // Check database connectivity for deployment health monitoring.
       if (p === "/api/health") {
         await db.get("SELECT 1 AS alive");
         return send(200, { ok: true });
       }
-      // Expose available meals, restaurant settings and configured payment options.
       if (p === "/api/catalog" && method === "GET")
         return send(200, {
           menu: (await menu()).filter((i) => i.available),
@@ -667,7 +650,6 @@ export async function createServer({
         });
       if (p === "/api/register" && method === "POST")
         return send(201, await session(await createUser(body)));
-      // Apply account and IP rate limits before verifying credentials.
       if (p === "/api/login" && method === "POST") {
         const e = email(body.email);
         if (
@@ -695,7 +677,6 @@ export async function createServer({
         });
         return send(200, result);
       }
-      // Issue expiring recovery tokens without exposing account existence.
       if (p === "/api/forgot-password" && method === "POST") {
         const e = email(body.email);
         if (!mailer)
@@ -739,7 +720,6 @@ export async function createServer({
         );
         return send(200, { message: genericReset });
       }
-      // Validate recovery requests before performing the atomic password update.
       if (p === "/api/reset-password" && method === "POST") {
         if (await limited("reset-ip:" + req.socket.remoteAddress, 50))
           fail(429, "Too many attempts. Please try again later.");
@@ -785,7 +765,6 @@ export async function createServer({
         outbox.flush();
         return send(200, { ok: true });
       }
-      // Revoke the authenticated session on logout.
       if (p === "/api/logout" && method === "POST") {
         await auth(req);
         await db.run(
@@ -818,7 +797,6 @@ export async function createServer({
           return send(200, { id: u.id, email: u.email, role: u.role, ...next });
         }
       }
-      // Restrict payment initialisation and verification to authenticated customers.
       if (p.startsWith("/api/paystack/")) {
         const u = await auth(req);
         if (u.role !== "customer") fail(403, "Customer access required.");
@@ -836,7 +814,6 @@ export async function createServer({
         if (p === "/api/paystack/verify" && method === "POST")
           return send(200, await payments.verify(body.reference, u.id));
       }
-      // Retrieve customer order history or process a new checkout request.
       if (p === "/api/orders") {
         const u = await auth(req);
         if (method === "GET") {
@@ -885,7 +862,6 @@ export async function createServer({
           };
           const { id, created } = order;
           order.payment.reference = id;
-          // Coordinate checkout with pending card payments and persist the receipt atomically.
           const inserted = await db.transaction(async (tx) => {
             await lockCustomer(tx, u.id);
             if (
@@ -928,7 +904,6 @@ export async function createServer({
           return send(201, order);
         }
       }
-      // Manage private favourites and reconstruct reorder drafts from saved orders.
       if (p === "/api/favourites" || p.startsWith("/api/favourites/")) {
         const u = await auth(req);
         if (u.role !== "customer") fail(403, "Customer access required.");
@@ -970,7 +945,6 @@ export async function createServer({
           }
         }
       }
-      // Protect restaurant management endpoints with server-side role validation.
       if (p.startsWith("/api/admin/")) {
         await auth(req, true);
         if (p === "/api/admin/menu") {
@@ -985,7 +959,6 @@ export async function createServer({
             return send(201, item);
           }
         }
-        // Handle updates and deletion of individual menu items.
         const m = p.match(/^\/api\/admin\/menu\/([^/]+)$/);
         if (m) {
           if (!(await db.get("SELECT 1 FROM menu WHERE id=?", m[1])))
@@ -1006,7 +979,6 @@ export async function createServer({
         }
         if (p === "/api/admin/orders" && method === "GET")
           return send(200, (await orders()).filter(visibleOrder));
-        // Apply order status and cash collection changes inside a transaction.
         const o = p.match(/^\/api\/admin\/orders\/([^/]+)(\/payment)?$/);
         if (o && method === "PUT") {
           const order = await db.transaction(async (tx) => {
@@ -1018,7 +990,6 @@ export async function createServer({
             if (!row || !visibleOrder(parse(row.data)))
               fail(404, "Order not found.");
             const order = parse(row.data);
-            // Allow cash collection confirmation only for delivered cash orders.
             if (o[2]) {
               if (
                 body.paid !== true ||
@@ -1069,7 +1040,6 @@ export async function createServer({
           });
           return send(200, order);
         }
-        // Validate and persist restaurant information and delivery fees.
         if (p === "/api/admin/restaurant" && method === "PUT") {
           const next = {
             name: text(body.name, "restaurant name", 100),
@@ -1096,7 +1066,6 @@ export async function createServer({
       });
     }
   });
-  // Stop the email worker before releasing database resources.
   server.on("close", () =>
     outbox
       .stop()
@@ -1105,7 +1074,6 @@ export async function createServer({
   );
   return server;
 }
-// Start the HTTP listener only when this module is executed directly.
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)

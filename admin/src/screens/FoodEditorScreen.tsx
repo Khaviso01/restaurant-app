@@ -16,8 +16,7 @@ import { Food, Group } from "../types/models";
 import { errorText } from "../utils/errors";
 import { uid } from "../utils/id";
 
-// Food management screen for creating and editing menu items,
-// including pricing, images, availability, and customisation groups.
+// Render food editor screen with typed properties.
 export function FoodEditor({
   item,
   cancel,
@@ -28,25 +27,17 @@ export function FoodEditor({
   save: (item: Food) => Promise<void>;
 }) {
   const notify = useToast();
-
-  // Initialise the form with an existing food item or default values.
   const [form, setForm] = useState<Food>(item || blankFood),
     [price, setPrice] = useState(item ? String(item.price / 100) : ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-
-  // Update individual form properties while maintaining type safety.
   const set = <K extends keyof Food>(key: K, value: Food[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
-
-  // Replace the matching customisation group without mutating the form.
   const groupChange = (id: string, next: Group) =>
     set(
       "groups",
       form.groups.map((g) => (g.id === id ? next : g)),
     );
-
-  // Create a modifier group with unique identifiers and default selection limits.
   const addGroup = () =>
     set("groups", [
       ...form.groups,
@@ -58,17 +49,12 @@ export function FoodEditor({
         options: [{ id: uid(), name: "New option", price: 0 }],
       },
     ]);
-
-  // Validate pricing and submit the food item through the parent callback.
   const submit = async () => {
     setBusy(true);
     setError("");
-
     try {
       if (!price.trim() || !Number.isFinite(Number(price)))
         throw new Error("Enter a valid price.");
-
-      // Convert the entered ZAR amount into integer cents before saving.
       await save({ ...form, price: Math.round(Number(price) * 100) });
     } catch (e) {
       setError(errorText(e));
@@ -77,18 +63,14 @@ export function FoodEditor({
       setBusy(false);
     }
   };
-
   return (
     <>
       <Heading
         title={item ? "Edit food item" : "Add food item"}
         action={<Link label="Cancel" onPress={cancel} />}
       />
-
-      {/* Manage the food item's basic information and pricing. */}
       <CardBox>
         <ErrorBox message={error} />
-
         <Field
           label="Food name"
           value={form.name}
@@ -112,8 +94,6 @@ export function FoodEditor({
           onChangeText={setPrice}
           keyboardType="decimal-pad"
         />
-
-        {/* Allow selection from predefined food images. */}
         <T weight="semi">Food image</T>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
           {["burger", "chicken", "pizza", "fries", "brownie", "shake"].map(
@@ -127,31 +107,24 @@ export function FoodEditor({
             ),
           )}
         </View>
-
-        {/* Support custom image URLs and preview the selected image. */}
         <Field
           label="Or enter HTTPS image URL"
           value={form.image.startsWith("https") ? form.image : ""}
           onChangeText={(v) => set("image", v)}
         />
         <ImageFood food={form.image} style={{ width: 140, height: 125 }} />
-
-        {/* Control whether the meal is available to customers. */}
         <Choice
           label="Available for customers"
           selected={form.available}
           onPress={() => set("available", !form.available)}
         />
       </CardBox>
-
-      {/* Manage meal customisation groups, selection limits, and paid extras. */}
       <CardBox>
         <Heading
           title="Customisation groups"
           subtitle="Define selection limits, included sides and paid extras."
           action={<Link label="Add group" onPress={addGroup} />}
         />
-
         {form.groups.map((g) => (
           <ModifierGroupEditor
             key={g.id}
@@ -165,8 +138,6 @@ export function FoodEditor({
             }
           />
         ))}
-
-        {/* Disable the save action while a submission is in progress. */}
         <Button
           label={busy ? "Saving…" : "Save food item"}
           disabled={busy}

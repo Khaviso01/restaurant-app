@@ -10,8 +10,7 @@ import { color } from "../theme/tokens";
 import { Order } from "../types/models";
 import { Navigate } from "../types/navigation";
 
-// Order confirmation screen displaying successful order details,
-// receipt information, and post-purchase navigation.
+// Keep the success screen on the app canvas without an enclosing card or nested receipt.
 export function OrderConfirmation({
   confirmed,
   go,
@@ -21,9 +20,7 @@ export function OrderConfirmation({
   go: Navigate;
   menu: () => void;
 }) {
-  // Use screen dimensions to adjust spacing and padding responsively.
   const { wide, width } = useLayout();
-
   return (
     <View
       testID="order-confirmation"
@@ -41,12 +38,8 @@ export function OrderConfirmation({
         },
       ]}
     >
-      {/* Display the successful order confirmation and receipt
-          directly on the application canvas without nested cards. */}
       <OrderSuccessHeader order={confirmed} />
       <OrderReceipt order={confirmed} />
-
-      {/* Allow customers to review their orders or return to the menu. */}
       <View style={{ gap: 5, paddingTop: 3 }}>
         <Button
           label="View my orders"
@@ -54,7 +47,6 @@ export function OrderConfirmation({
           icon={<ArrowRight size={17} color="#fff" />}
           style={{ minHeight: 50 }}
         />
-
         <View style={{ alignItems: "center" }}>
           <Link label="Back to menu" onPress={() => menu()} />
         </View>

@@ -14,8 +14,7 @@ import { color } from "../theme/tokens";
 import { Food } from "../types/models";
 import { money } from "../utils/pricing";
 
-// Administrative menu management screen supporting food discovery,
-// item creation, editing, and deletion with explicit confirmation.
+// Render menu screen with typed properties.
 export function MenuManager({
   foods,
   edit,
@@ -25,19 +24,14 @@ export function MenuManager({
   edit: (f: Food | null) => void;
   remove: (id: string) => Promise<void>;
 }) {
-  // Track search input, the selected deletion target, and request state.
   const [search, setSearch] = useState(""),
     [confirm, setConfirm] = useState<string | null>(null),
     [busy, setBusy] = useState(false);
-
-  // Filter food items by name or category using case-insensitive matching.
   const list = foods.filter((f) =>
     (f.name + " " + f.category).toLowerCase().includes(search.toLowerCase()),
   );
-
   return (
     <>
-      {/* Passing null to the editor opens the food creation form. */}
       <Heading
         title="Food items"
         subtitle="Add meals, update prices and customise available options."
@@ -49,23 +43,18 @@ export function MenuManager({
           />
         }
       />
-
       <Field
         label="Search food"
         value={search}
         onChangeText={setSearch}
         placeholder="Name or category"
       />
-
-      {/* Display an empty state when no food items match the search. */}
       {!list.length && (
         <Empty
           title="No food items"
           detail="Add a new meal or clear your search."
         />
       )}
-
-      {/* Render individual food cards with management controls. */}
       {list.map((food) => (
         <CardBox key={food.id}>
           <View
@@ -75,17 +64,13 @@ export function MenuManager({
               food={food.image}
               style={{ width: 85, height: 85, aspectRatio: 1 }}
             />
-
             <View style={{ flex: 1, gap: 5 }}>
               <T weight="semi" style={{ fontSize: 18 }}>
                 {food.name}
               </T>
-
               <T style={s.muted}>
                 {food.category} · {money(food.price)}
               </T>
-
-              {/* Indicate customer availability and customisation group count. */}
               <T
                 style={{
                   color: food.available ? color.green : color.muted,
@@ -95,11 +80,8 @@ export function MenuManager({
                 {food.available ? "Available" : "Hidden"} · {food.groups.length}{" "}
                 option groups
               </T>
-
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
                 <Link label="Edit" onPress={() => edit(food)} />
-
-                {/* Select the deletion target without immediately removing it. */}
                 <Pressable
                   onPress={() => setConfirm(food.id)}
                   style={[s.row, { paddingVertical: 8 }]}
@@ -110,27 +92,22 @@ export function MenuManager({
               </View>
             </View>
           </View>
-
-          {/* Require explicit confirmation before permanently deleting an item. */}
           {confirm === food.id && (
             <View style={{ gap: 8 }}>
               <T weight="medium">
                 Permanently delete this item? Existing order history is
                 retained.
               </T>
-
               <View style={s.row}>
                 <Button
                   secondary
                   label="Cancel"
                   onPress={() => setConfirm(null)}
                 />
-
                 <Button
                   disabled={busy}
                   label="Confirm delete"
                   onPress={async () => {
-                    // Disable confirmation while the removal request is active.
                     setBusy(true);
                     await remove(food.id);
                     setBusy(false);

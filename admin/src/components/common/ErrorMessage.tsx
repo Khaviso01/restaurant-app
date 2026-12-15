@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable error message component with a dismissible alert style.
+// Render error message with typed properties.
 export function ErrorBox({ message }: { message: string }) {
   return message ? (
     <View

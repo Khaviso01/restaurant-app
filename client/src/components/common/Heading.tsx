@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { s } from "../../theme/styles";
 import { T } from "./Typography";
 
-// Reusable section heading with a title, optional subtitle, and action.
+// Shared section heading: title, optional description, and optional action.
 export function Heading({
   title,
   subtitle,
@@ -15,8 +15,6 @@ export function Heading({
 }) {
   return (
     <View style={{ gap: 8, marginBottom: 20 }}>
-      {/* Arrange the title and action horizontally, allowing wrapping
-          on smaller screens to prevent layout overflow. */}
       <View
         style={{
           flexDirection: "row",
@@ -32,12 +30,8 @@ export function Heading({
         >
           {title}
         </T>
-
-        {/* Render an optional action alongside the heading. */}
         {action}
       </View>
-
-      {/* Display supporting text only when a subtitle is provided. */}
       {subtitle && <T style={s.muted}>{subtitle}</T>}
     </View>
   );

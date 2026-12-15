@@ -9,8 +9,7 @@ import { Stepper } from "../common/QuantityStepper";
 import { T } from "../common/Typography";
 import { ImageFood } from "../food/FoodImage";
 
-// Reusable cart item displaying a customised meal and its controls.
-// The parent component handles Redux state updates through callbacks.
+// Each customized meal has its own controls; parent owns Redux updates.
 export function CartItem({
   l,
   onQuantity,
@@ -35,13 +34,10 @@ export function CartItem({
           food={l.food.image}
           style={{ width: 100, height: 100, aspectRatio: 1 }}
         />
-
         <View style={{ flex: 1, gap: 6 }}>
           <T weight="semi" style={{ fontSize: 18 }}>
             {l.food.name}
           </T>
-
-          {/* Extract selected modifier names across all option groups. */}
           <T style={{ color: color.muted, fontSize: 12 }}>
             {l.food.groups
               .flatMap((g) =>
@@ -51,11 +47,7 @@ export function CartItem({
               )
               .join(" · ") || "No extras"}
           </T>
-
-          {/* Display the calculated total, including modifiers and quantity. */}
           <T weight="semi">{money(lineTotal(l))}</T>
-
-          {/* Allow item controls to wrap naturally on smaller screens. */}
           <View
             style={{
               flexDirection: "row",
@@ -68,8 +60,6 @@ export function CartItem({
               value={l.quantity}
               onChange={(quantity) => onQuantity(quantity)}
             />
-            
-            {/* Open the existing meal customisation for editing. */}
             <Pressable
               accessibilityLabel={"Edit " + l.food.name}
               onPress={() => onEdit()}
@@ -78,8 +68,6 @@ export function CartItem({
               <Pencil size={16} color={color.ink} />
               <T>Edit</T>
             </Pressable>
-
-            {/* Request item removal through the parent callback. */}
             <Pressable
               accessibilityLabel={"Remove " + l.food.name}
               onPress={() => onRemove()}

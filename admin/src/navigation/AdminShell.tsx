@@ -29,7 +29,7 @@ import { color } from "../theme/tokens";
 import { Catalog, Food, Order, User } from "../types/models";
 import { errorText } from "../utils/errors";
 
-// Define the catalogue, authentication state, and session management callbacks.
+// Render admin shell with typed properties.
 export type Props = {
   catalog: Catalog;
   user: User | null;
@@ -40,7 +40,6 @@ export type Props = {
   refresh: () => Promise<void>;
 };
 
-// Coordinate navigation, data management, and restaurant administration features.
 export function Admin({
   catalog,
   user,
@@ -51,8 +50,6 @@ export function Admin({
   refresh,
 }: Props) {
   const { wide } = useLayout();
-
-  // Manage navigation, dashboard data, editing, and confirmation states.
   const [page, setPage] = useState("Overview"),
     [open, setOpen] = useState(false),
     [foods, setFoods] = useState<Food[]>([]),
@@ -61,17 +58,12 @@ export function Admin({
     [error, setError] = useState(""),
     [editing, setEditing] = useState<Food | null | undefined>(undefined),
     [confirmLogout, setConfirmLogout] = useState(false);
-
   const notify = useToast();
   const authorized = user?.role === "admin";
-
-  // Retrieve menu items and order history for authenticated administrators.
   const load = async () => {
     if (!authorized) return;
-
     setLoading(true);
     setError("");
-
     try {
       const { menu, orders: history } = await getDashboard(token);
       setFoods(menu);
@@ -83,68 +75,49 @@ export function Admin({
       setLoading(false);
     }
   };
-
-  // Reload dashboard data whenever the authentication session changes.
   useEffect(() => {
     load();
   }, [token, authorized]);
-
-  // Automatically refresh order data while the analytics screens are active.
+  // Refresh revenue from new customer orders while either analytics screen is open.
+  // Poll only the order list, and ignore responses after navigation or sign-out.
   useEffect(() => {
     if (!authorized || (page !== "Overview" && page !== "Analytics")) return;
-
     let active = true;
     let requesting = false;
-
     const update = async () => {
-      // Prevent overlapping background requests.
       if (requesting) return;
-
       requesting = true;
-
       try {
         const history = await getOrders(token);
-
         if (active) setOrders(history);
       } catch {
-        // Keep background retries quiet while manual refresh reports errors.
+        // Manual Refresh still reports connection errors; background retries stay quiet.
       } finally {
         requesting = false;
       }
     };
-
     update();
-
-    // Poll order data every ten seconds to keep revenue metrics updated.
     const timer = setInterval(update, 10000);
-
-    // Stop polling and ignore outstanding responses after navigation or sign-out.
     return () => {
       active = false;
       clearInterval(timer);
     };
   }, [authorized, token, page]);
-
-  // Reset editing and close mobile navigation when switching pages.
   const navigate = (p: string) => {
     setPage(p);
     setEditing(undefined);
     setOpen(false);
   };
-
-  // Restrict the administration workspace to authenticated admin accounts.
   if (!authorized)
     return (
       <ScrollView style={s.page} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={[s.container, s.section, { maxWidth: 540, gap: 20 }]}>
           <Logo />
           <Link label="Return to customer app" onPress={client} />
-
           <Heading
             title="Restaurant workspace"
             subtitle="Sign in with an administrator account to manage Feasts at K."
           />
-
           <AdminLogin
             onAuth={(t, u) => {
               onAuth(t, u);
@@ -154,7 +127,6 @@ export function Admin({
         </View>
       </ScrollView>
     );
-
   return (
     <View
       style={{
@@ -173,8 +145,6 @@ export function Admin({
         logout={() => setConfirmLogout(true)}
         user={user}
       />
-
-      {/* Render the selected workspace using a responsive content layout. */}
       <ScrollView
         key={page}
         style={{ flex: 1 }}
@@ -187,10 +157,7 @@ export function Admin({
           <T style={s.muted}>Workspace / {page}</T>
           <Link label={loading ? "Loading…" : "Refresh"} onPress={load} />
         </View>
-
         <ErrorBox message={error} />
-
-        {/* Reuse analytics components for the overview and detailed reports. */}
         {(page === "Overview" || page === "Analytics") && (
           <Analytics
             orders={orders}
@@ -199,8 +166,6 @@ export function Admin({
             openOrders={() => navigate("Orders")}
           />
         )}
-
-        {/* Switch between menu management and food creation or editing. */}
         {page === "Food menu" && (
           <>
             {editing !== undefined ? (
@@ -210,8 +175,6 @@ export function Admin({
                 save={async (item) => {
                   await saveFood(token, item, editing?.id);
                   setEditing(undefined);
-
-                  // Synchronise admin data and the shared customer catalogue.
                   await Promise.all([load(), refresh()]);
                   notify("Food item saved.");
                 }}
@@ -234,16 +197,12 @@ export function Admin({
             )}
           </>
         )}
-
-        {/* Manage customer orders, fulfilment statuses, and cash payments. */}
         {page === "Orders" && (
           <OrderManager
             orders={orders}
             markPaid={async (id) => {
               try {
                 const changed = await confirmPayment(token, id);
-
-                // Replace only the order affected by the payment confirmation.
                 setOrders((old) => old.map((o) => (o.id === id ? changed : o)));
                 notify("Cash payment recorded.");
               } catch (e) {
@@ -263,8 +222,6 @@ export function Admin({
             }}
           />
         )}
-
-        {/* Persist restaurant settings and refresh the shared catalogue. */}
         {page === "Restaurant" && (
           <RestaurantForm
             key={JSON.stringify(catalog.restaurant)}
@@ -276,15 +233,11 @@ export function Admin({
             }}
           />
         )}
-
         <View style={{ height: 20 }} />
-
         <T style={{ fontSize: 12, color: color.muted }}>
           Feasts at K · Restaurant administration
         </T>
       </ScrollView>
-
-      {/* Require confirmation before ending the administrator session. */}
       <ConfirmModal
         visible={confirmLogout}
         title="Sign out?"

@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "../common/Typography";
 
-// Reusable profile header with a centred title and back navigation.
+// Centered title and back affordance are shared between the two profile screens.
 export function ProfileHeader({
   title,
   back,
@@ -22,7 +22,6 @@ export function ProfileHeader({
         marginBottom: 8,
       }}
     >
-      {/* Provide accessible back navigation with optional disabled state. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go back"
@@ -38,21 +37,9 @@ export function ProfileHeader({
       >
         <ArrowLeft size={22} color={color.ink} />
       </Pressable>
-
-      {/* Display the title of the current profile screen. */}
-      <T
-        weight="semi"
-        style={{
-          fontSize: 18,
-          letterSpacing: -0.4,
-          flex: 1,
-          textAlign: "center",
-        }}
-      >
+      <T weight="semi" style={{ fontSize: 18, letterSpacing: -0.4, flex: 1, textAlign: "center" }}>
         {title}
       </T>
-
-      {/* Balance the back button width to keep the title centred. */}
       <View style={{ width: 40 }} />
     </View>
   );

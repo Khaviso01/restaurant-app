@@ -5,13 +5,11 @@ import { CardBox } from "../common/Card";
 import { Heading } from "../common/Heading";
 import { T } from "../common/Typography";
 
-// Display the most ordered meals ranked by total quantities.
+// Rank meal sales by quantities in saved orders.
 export function PopularMeals({ best }: { best: [string, number][] }) {
   return (
     <CardBox>
       <Heading title="Most ordered meals" subtitle="Ranked by quantity sold" />
-
-      {/* Render ranked meals when order data is available. */}
       {best.length ? (
         best.map(([name, n]) => (
           <View key={name} style={{ gap: 6 }}>
@@ -19,7 +17,6 @@ export function PopularMeals({ best }: { best: [string, number][] }) {
               <T>{name}</T>
               <T weight="medium">{n}</T>
             </View>
-
             <View
               style={{
                 height: 8,
@@ -27,7 +24,6 @@ export function PopularMeals({ best }: { best: [string, number][] }) {
                 backgroundColor: color.canvas,
               }}
             >
-              {/* Scale each bar relative to the highest-ranked meal's quantity. */}
               <View
                 style={{
                   height: 8,
@@ -40,7 +36,6 @@ export function PopularMeals({ best }: { best: [string, number][] }) {
           </View>
         ))
       ) : (
-        // Provide fallback feedback when no meal sales data is available.
         <T style={s.muted}>
           No sales yet. Place a customer test order to populate the chart.
         </T>

@@ -15,8 +15,7 @@ import { Catalog, User } from "../types/models";
 import { Navigate } from "../types/navigation";
 import { message } from "../utils/errors";
 
-// Shared authentication screen supporting customer registration
-// and sign-in through a consistent application layout.
+// Flat, shared sign-in and registration layout on the existing app canvas.
 export function Auth({
   mode,
   catalog,
@@ -28,11 +27,8 @@ export function Auth({
   go: Navigate;
   onAuth: (t: string, u: User) => void;
 }) {
-  // Determine the active authentication mode.
   const register = mode === "register";
   const notify = useToast();
-
-  // Initialise form fields and select the first available sandbox card.
   const [form, setForm] = useState({
     name: "",
     surname: "",
@@ -42,24 +38,15 @@ export function Auth({
     password: "",
     cardId: catalog.cards?.[0]?.id || "",
   });
-
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
-  // Update individual form fields while preserving existing values.
   const set = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
-
-  // Handle authentication requests and guard against repeated submissions.
   const submit = async () => {
     if (busy) return;
     setBusy(true);
     setError("");
-
     try {
-      // Select the appropriate API endpoint and request payload.
-      // Registration includes profile details and an optional test card,
-      // while sign-in requires only email and password.
       const result = await api<{ token: string; user: User }>(
         register ? "/register" : "/login",
         undefined,
@@ -70,22 +57,17 @@ export function Auth({
             : { ...form, cardId: undefined }
           : { email: form.email, password: form.password },
       );
-
-      // Notify the customer and pass the authenticated session to the application.
       notify(
         register ? "Account created successfully." : "Signed in successfully.",
       );
       onAuth(result.token, result.user);
     } catch (e) {
-      // Present authentication errors inline and through toast notifications.
       setError(message(e));
       notify(message(e), "error");
     } finally {
-      // Restore the submission state regardless of the request outcome.
       setBusy(false);
     }
   };
-
   return (
     <View
       style={[
@@ -94,7 +76,6 @@ export function Auth({
         { maxWidth: 500, gap: 22, backgroundColor: color.canvas },
       ]}
     >
-      {/* Adapt the heading and introductory message to the authentication mode. */}
       <Heading
         title={register ? "Create an account" : "Welcome back"}
         subtitle={
@@ -103,11 +84,8 @@ export function Auth({
             : "Sign in to complete your order or manage your profile."
         }
       />
-
       <View style={{ gap: 16 }}>
         <ErrorBox message={error} />
-
-        {/* Collect additional personal and delivery details during registration. */}
         {register && (
           <>
             <Field
@@ -141,9 +119,6 @@ export function Auth({
             />
           </>
         )}
-
-        {/* Shared authentication credentials with appropriate
-            keyboard, autocomplete, and password masking settings. */}
         <Field
           label="Email"
           value={form.email}
@@ -163,8 +138,6 @@ export function Auth({
             register ? "At least 8 characters" : "Enter your password"
           }
         />
-
-        {/* Show password guidance during registration or recovery during sign-in. */}
         {register ? (
           <T style={{ color: color.muted, fontSize: 12 }}>
             Use at least 8 characters and choose a unique password.
@@ -177,8 +150,6 @@ export function Auth({
             />
           </View>
         )}
-
-        {/* Enable sandbox card selection only when test cards are available. */}
         {register && !!catalog.cards?.length && (
           <CardPicker
             cards={catalog.cards}
@@ -186,8 +157,6 @@ export function Auth({
             onSelect={(id) => set("cardId", id)}
           />
         )}
-
-        {/* Display loading feedback and disable submission during API requests. */}
         <Button
           label={
             busy ? "Please wait…" : register ? "Create account" : "Sign in"
@@ -196,8 +165,6 @@ export function Auth({
           disabled={busy}
           onPress={submit}
         />
-
-        {/* Allow customers to switch between registration and sign-in screens. */}
         <View style={{ alignItems: "center" }}>
           <Link
             label={

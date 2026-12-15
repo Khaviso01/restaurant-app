@@ -8,8 +8,7 @@ import { Button } from "../common/Button";
 import { T } from "../common/Typography";
 import { ImageFood } from "../food/FoodImage";
 
-// Responsive hero section displaying restaurant information,
-// featured food, and a primary call to action.
+// Hero uses the featured catalogue item; the call to action always opens the menu.
 export function HeroSection({
   catalog,
   menu,
@@ -20,28 +19,16 @@ export function HeroSection({
   showFood: (f: Food) => void;
 }) {
   const { wide, width } = useLayout();
-
-  // Track the actual image container width for responsive sizing.
   const [measuredWidth, setMeasuredWidth] = useState(0);
-
-  // Calculate available space based on the screen size and layout.
   const gap = wide ? 55 : 20;
   const availableWidth = Math.max(1, Math.min(width - 48, 1200));
   const estimatedWidth = wide ? (availableWidth - gap) / 2 : availableWidth;
-
-  // Calculate an explicit image frame height to prevent oversized
-  // source images from stretching the hero on web or native.
-  const frameHeight = Math.max(
-    1,
-    Math.round((measuredWidth || estimatedWidth) / 1.17),
-  );
-
-  // Retrieve the featured food item and extract unique menu categories.
+  // Give the photo frame an explicit height based on its actual column width.
+  // This prevents a large source image from stretching the hero on web or native.
+  const frameHeight = Math.max(1, Math.round((measuredWidth || estimatedWidth) / 1.17));
   const featured = catalog.menu[0];
   const cats = [...new Set(catalog.menu.map((f) => f.category))];
-
   return (
-    // Use a side-by-side layout on wider screens and stack content on mobile.
     <View
       style={{
         flexDirection: wide ? "row" : "column",
@@ -49,7 +36,6 @@ export function HeroSection({
         gap,
       }}
     >
-      {/* Restaurant introduction and primary call to action. */}
       <View
         style={{
           flex: wide ? 1 : undefined,
@@ -58,7 +44,6 @@ export function HeroSection({
           gap: wide ? 20 : 13,
         }}
       >
-        {/* Scale the hero heading according to the available screen width. */}
         <T
           weight="semi"
           style={{
@@ -70,7 +55,6 @@ export function HeroSection({
         >
           {catalog.restaurant.tagline}
         </T>
-
         <T
           style={{
             fontSize: 16,
@@ -82,16 +66,12 @@ export function HeroSection({
           {catalog.restaurant.description} Discover something delicious, every
           day.
         </T>
-
-        {/* Direct users to the full menu to begin ordering. */}
         <Button
           label="Order now"
           onPress={() => menu()}
           icon={<ArrowRight color="white" size={17} />}
           style={{ alignSelf: "flex-start" }}
         />
-
-        {/* Display restaurant highlights and the dynamic category count. */}
         <View
           style={{
             flexDirection: "row",
@@ -117,8 +97,6 @@ export function HeroSection({
           ))}
         </View>
       </View>
-
-      {/* Measure the image container whenever its layout changes. */}
       <View
         onLayout={({ nativeEvent }) => setMeasuredWidth(nativeEvent.layout.width)}
         style={{
@@ -128,7 +106,6 @@ export function HeroSection({
           position: "relative",
         }}
       >
-        {/* Display the featured food only when a catalogue item exists. */}
         {featured && (
           <Pressable
             onPress={() => showFood(featured)}
@@ -142,7 +119,6 @@ export function HeroSection({
               overflow: "hidden",
             }}
           >
-            {/* Keep the hero image within its calculated frame dimensions. */}
             <ImageFood
               food={featured.image}
               hero
@@ -156,8 +132,6 @@ export function HeroSection({
                 borderRadius: 30,
               }}
             />
-
-            {/* Position the promotional label over the featured image. */}
             <View
               style={{
                 position: "absolute",

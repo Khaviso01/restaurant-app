@@ -5,25 +5,18 @@ import { s } from "../../theme/styles";
 import { color, font } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable input field supporting standard text and password inputs
-// with consistent styling and accessibility support.
+// Password fields share a visibility toggle without changing the entered value.
 export function Field({
   label,
   style,
   secureTextEntry,
   ...props
 }: TextInputProps & { label: string }) {
-  // Manage password visibility without changing the entered value.
   const [visible, setVisible] = useState(false);
-
-  // Switch the icon according to the current visibility state.
   const Icon = visible ? EyeOff : Eye;
-
   return (
     <View style={{ gap: 7 }}>
       <T weight="medium">{label}</T>
-
-      {/* Render a password field with a visibility toggle when required. */}
       {secureTextEntry ? (
         <View
           style={[
@@ -41,8 +34,6 @@ export function Field({
             {...props}
             accessibilityLabel={label}
             placeholderTextColor="#777771"
-
-            // Hide passwords by default and prevent automatic text corrections.
             secureTextEntry={!visible}
             autoCapitalize="none"
             autoCorrect={false}
@@ -58,8 +49,6 @@ export function Field({
               style,
             ]}
           />
-
-          {/* Toggle password visibility with a dynamic accessibility label. */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
@@ -77,7 +66,6 @@ export function Field({
           </Pressable>
         </View>
       ) : (
-        // Render a standard text input with shared styles and custom overrides.
         <TextInput
           {...props}
           accessibilityLabel={label}

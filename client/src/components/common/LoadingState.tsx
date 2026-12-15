@@ -4,7 +4,7 @@ import { color } from "../../theme/tokens";
 import { CardBox } from "./Card";
 import { T } from "./Typography";
 
-// Reusable branded loading state for initial requests and asynchronous operations.
+// A compact, branded indeterminate loading state for initial app requests.
 export function LoadingState({
   label,
   detail,
@@ -18,7 +18,6 @@ export function LoadingState({
       accessibilityLabel={label}
       style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}
     >
-      {/* Display a loading spinner inside a circular branded container. */}
       <View
         style={{
           width: 56,
@@ -33,12 +32,9 @@ export function LoadingState({
       >
         <ActivityIndicator size="small" color={color.ink} />
       </View>
-
       <T weight="medium" style={{ fontSize: 15 }}>
         {label}
       </T>
-
-      {/* Display additional loading information when provided. */}
       {detail && (
         <T style={{ color: color.muted, textAlign: "center" }}>{detail}</T>
       )}
@@ -46,8 +42,7 @@ export function LoadingState({
   );
 }
 
-// Animated skeleton placeholders that preserve the order layout
-// while account or order data is being retrieved.
+// Skeletons reserve the same card space while account data is loading.
 export function OrderSkeleton({
   label,
   compact = false,
@@ -55,11 +50,8 @@ export function OrderSkeleton({
   label: string;
   compact?: boolean;
 }) {
-  // Persist the animated opacity value across component re-renders.
   const opacity = useRef(new Animated.Value(0.55)).current;
-
   useEffect(() => {
-    // Create a continuous pulse animation by alternating opacity values.
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
@@ -76,13 +68,9 @@ export function OrderSkeleton({
         }),
       ]),
     );
-
     pulse.start();
-
-    // Stop the animation when the component unmounts.
     return () => pulse.stop();
   }, [opacity]);
-
   return (
     <View
       accessibilityRole="progressbar"
@@ -90,11 +78,8 @@ export function OrderSkeleton({
       style={{ gap: 12 }}
     >
       <T style={{ color: color.muted }}>{label}</T>
-
-      {/* Render two skeleton placeholders using the selected layout variant. */}
       {[0, 1].map((index) =>
         compact ? (
-          // Compact skeleton for list-based order layouts.
           <Animated.View
             key={index}
             style={{
@@ -108,7 +93,6 @@ export function OrderSkeleton({
               justifyContent: "space-between",
             }}
           >
-            {/* Placeholder blocks representing order information. */}
             <View style={{ flex: 1, gap: 8 }}>
               <View
                 style={{
@@ -127,7 +111,6 @@ export function OrderSkeleton({
                 }}
               />
             </View>
-
             <View
               style={{
                 width: 68,
@@ -138,7 +121,6 @@ export function OrderSkeleton({
             />
           </Animated.View>
         ) : (
-          // Full card skeleton for detailed order layouts.
           <CardBox key={index}>
             <Animated.View style={{ opacity, gap: 14 }}>
               <View
@@ -149,8 +131,6 @@ export function OrderSkeleton({
                   backgroundColor: "#E6E3DC",
                 }}
               />
-
-              {/* Reserve space for the order image and supporting text. */}
               <View
                 style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
               >
@@ -181,8 +161,6 @@ export function OrderSkeleton({
                   />
                 </View>
               </View>
-
-              {/* Reserve space for the order card's action button. */}
               <View
                 style={{
                   height: 38,

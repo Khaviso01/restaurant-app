@@ -3,12 +3,10 @@ import { View } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable error component for displaying accessible feedback to users.
+// Render error message with typed properties.
 export function ErrorBox({ message }: { message: string }) {
-  // Only render the error container when a message is provided.
   return message ? (
     <View
-      // Identify the error message as an alert for assistive technologies.
       accessibilityRole="alert"
       style={{
         backgroundColor: "#FCE9E8",
@@ -19,7 +17,6 @@ export function ErrorBox({ message }: { message: string }) {
         gap: 8,
       }}
     >
-      {/* Display the error icon and message using consistent error colours. */}
       <CircleAlert size={18} color={color.red} />
       <T style={{ color: color.red, flex: 1 }}>{message}</T>
     </View>

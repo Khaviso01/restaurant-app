@@ -10,8 +10,7 @@ import { T } from "../common/Typography";
 import { ImageFood } from "../food/FoodImage";
 import { FavouriteButton } from "./FavouriteButton";
 
-// Display saved meal combinations with their customisations and previous total.
-// Exclude historical delivery and payment information.
+// Show the saved meal combination, not old delivery or payment information.
 export function FavouriteOrderCard({
   order,
   busy,
@@ -23,15 +22,12 @@ export function FavouriteOrderCard({
   onRemove: () => void;
   onReorder: () => void;
 }) {
-  // Calculate the total meal quantity across all order items.
   const mealCount = order.lines.reduce(
     (total, line) => total + line.quantity,
     0,
   );
-
   return (
     <CardBox style={{ gap: 14 }}>
-      {/* Display the order reference, original date, and total meal count. */}
       <View
         style={[s.row, { justifyContent: "space-between", flexWrap: "wrap" }]}
       >
@@ -47,8 +43,6 @@ export function FavouriteOrderCard({
           {mealCount} {mealCount === 1 ? "meal" : "meals"}
         </T>
       </View>
-
-      {/* Render each saved meal with its image, quantity, and customisations. */}
       {order.lines.map((line, i) => (
         <View
           key={i}
@@ -62,8 +56,6 @@ export function FavouriteOrderCard({
             <T weight="medium">
               {line.quantity} × {line.name}
             </T>
-
-            {/* Use the original preparation label when no modifiers exist. */}
             <T style={{ fontSize: 12, color: color.muted }}>
               {line.options.map((option) => option.name).join(" · ") ||
                 "Original preparation"}
@@ -71,17 +63,11 @@ export function FavouriteOrderCard({
           </View>
         </View>
       ))}
-
       <View style={s.line} />
-
-      {/* Display the historical order total rather than current menu pricing. */}
       <View style={[s.row, { justifyContent: "space-between" }]}>
         <T style={{ color: color.muted, fontSize: 12 }}>Previous order total</T>
         <T weight="semi">{money(order.total)}</T>
       </View>
-
-      {/* Allow customers to reorder or remove saved meals.
-          Disable both actions while an operation is in progress. */}
       <Button
         label="Order again"
         icon={<ShoppingBag size={17} color="#fff" />}

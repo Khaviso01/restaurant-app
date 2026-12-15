@@ -15,7 +15,7 @@ import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 import { Logo } from "./Logo";
 
-// Define admin navigation destinations and their corresponding icons.
+// Render sidebar with typed properties.
 export const tabs = [
   { id: "Overview", Icon: LayoutDashboard },
   { id: "Orders", Icon: ShoppingBag },
@@ -24,7 +24,6 @@ export const tabs = [
   { id: "Restaurant", Icon: Settings },
 ];
 
-// Provide responsive navigation across the restaurant administration screens.
 export function Sidebar({
   wide,
   open,
@@ -46,7 +45,6 @@ export function Sidebar({
 }) {
   return (
     <>
-      {/* Display a compact navigation header on smaller screens. */}
       {!wide && (
         <View
           style={[
@@ -61,7 +59,6 @@ export function Sidebar({
           ]}
         >
           <Logo />
-
           <Pressable
             accessibilityLabel="Admin navigation"
             onPress={() => setOpen((v) => !v)}
@@ -70,8 +67,6 @@ export function Sidebar({
           </Pressable>
         </View>
       )}
-
-      {/* Keep navigation visible on desktop and toggle it on smaller screens. */}
       {(wide || open) && (
         <View
           style={{
@@ -85,8 +80,6 @@ export function Sidebar({
           }}
         >
           {wide && <Logo />}
-
-          {/* Generate navigation items and highlight the active page. */}
           {tabs.map(({ id, Icon }) => (
             <Pressable
               accessibilityRole="button"
@@ -110,11 +103,7 @@ export function Sidebar({
               </T>
             </Pressable>
           ))}
-
-          {/* Position account actions at the bottom of the desktop sidebar. */}
           {wide && <View style={{ flex: 1 }} />}
-
-          {/* Provide customer app access, sign-out, and admin account details. */}
           <View style={{ gap: 8 }}>
             <Link label="Customer app" onPress={client} />
             <Link label="Sign out" onPress={logout} />

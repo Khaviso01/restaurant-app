@@ -13,8 +13,7 @@ import { useToast } from "../common/Toast";
 import { T } from "../common/Typography";
 import { AccountSection, accountSections } from "./accountSections";
 
-// Extract editable profile values from the stored user information.
-// The API requires the complete profile when updating account settings.
+// The API accepts the full profile. Start with the stored values and only edit the active section.
 const profileValues = (user: User) => ({
   name: user.name,
   surname: user.surname,
@@ -22,7 +21,6 @@ const profileValues = (user: User) => ({
   address: user.address,
 });
 
-// Shared settings form for managing personal information and delivery addresses.
 export function ProfileSettingsForm({
   section,
   user,
@@ -40,56 +38,41 @@ export function ProfileSettingsForm({
   onBusyChange: (busy: boolean) => void;
   wide: boolean;
 }) {
-  // Initialise form values and track submission and error states.
   const [form, setForm] = useState(() => profileValues(user));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const notify = useToast();
   const saved = profileValues(user);
-
-  // Determine which fields belong to the currently active settings panel.
   const fields: Array<keyof typeof saved> =
     section === "personal" ? ["name", "surname", "phone"] : ["address"];
-
-  // Detect unsaved changes within the active section.
   const dirty = fields.some((key) => saved[key] !== form[key]);
-
-  // Prevent form modifications while an update request is in progress.
   const set = (key: keyof typeof form, value: string) => {
     if (!inFlight.current) setForm((old) => ({ ...old, [key]: value }));
   };
 
-  // Submit only when changes exist and prevent duplicate API requests.
+  // Only submit when a field has changed. Prevent repeated requests while saving.
   const submit = async () => {
     if (inFlight.current || !dirty) return;
-
     inFlight.current = true;
     setBusy(true);
     onBusyChange(true);
     setError("");
-
     try {
-      // Preserve saved values from other panels while updating active fields.
+      // Merge the active settings with the latest saved values from the other panels.
       const payload = { ...saved };
       fields.forEach((key) => {
         payload[key] = form[key];
       });
-
-      // Persist profile changes through the authenticated API endpoint.
       const updated = await api<User>("/profile", token, "PUT", payload);
-
-      // Synchronise the application and form with the server response.
       onUser(updated);
       setForm(profileValues(updated));
       notify("Profile updated successfully.");
       onDone();
     } catch (e) {
-      // Display submission errors inline and through toast notifications.
       setError(message(e));
       notify(message(e), "error");
     } finally {
-      // Restore interaction states regardless of the request outcome.
       inFlight.current = false;
       setBusy(false);
       onBusyChange(false);
@@ -101,7 +84,6 @@ export function ProfileSettingsForm({
       style={{ flex: wide ? 1 : undefined, minWidth: 0, gap: 22 }}
       testID={`account-panel-${section}`}
     >
-      {/* Display the active section's title and description. */}
       <View style={{ gap: 7 }}>
         {wide && (
           <T
@@ -116,11 +98,8 @@ export function ProfileSettingsForm({
           {accountSections[section].description}
         </T>
       </View>
-
       <View style={s.line} />
       <ErrorBox message={error} />
-
-      {/* Render personal information fields when the personal panel is active. */}
       {section === "personal" && (
         <View style={{ gap: 18 }}>
           <View style={{ flexDirection: wide ? "row" : "column", gap: 16 }}>
@@ -141,7 +120,6 @@ export function ProfileSettingsForm({
               />
             </View>
           </View>
-
           <Field
             label="Contact number"
             value={form.phone}
@@ -149,8 +127,6 @@ export function ProfileSettingsForm({
             keyboardType="phone-pad"
             onChangeText={(value) => set("phone", value)}
           />
-
-          {/* Keep the sign-in email read-only within the profile settings. */}
           <View style={{ gap: 9 }}>
             <Field
               label="Email"
@@ -170,8 +146,6 @@ export function ProfileSettingsForm({
           </View>
         </View>
       )}
-
-      {/* Allow customers to update their default delivery address separately. */}
       {section === "delivery" && (
         <Field
           label="Delivery address"
@@ -182,10 +156,7 @@ export function ProfileSettingsForm({
           onChangeText={(value) => set("address", value)}
         />
       )}
-
-      {/* Keep the form actions positioned at the bottom on wider screens. */}
       {wide && <View style={{ flex: 1 }} />}
-
       <View
         style={{
           borderTopWidth: 1,
@@ -196,7 +167,6 @@ export function ProfileSettingsForm({
           gap: 10,
         }}
       >
-        {/* Allow unsaved changes to be discarded on wider layouts. */}
         {wide && dirty && (
           <Button
             label="Cancel"
@@ -213,8 +183,6 @@ export function ProfileSettingsForm({
             }}
           />
         )}
-
-        {/* Enable saving only when changes exist and no request is pending. */}
         <Button
           label={busy ? "Saving…" : "Save changes"}
           loading={busy}

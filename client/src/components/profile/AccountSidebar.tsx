@@ -15,8 +15,7 @@ import { AccountSection } from "./accountSections";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfileRow } from "./ProfileRow";
 
-// Shared account navigation component for the desktop sidebar
-// and mobile profile workspace.
+// Use the same account navigation for the desktop sidebar and mobile account hub.
 export function AccountSidebar({
   user,
   section,
@@ -34,12 +33,10 @@ export function AccountSidebar({
   compact: boolean;
   busy: boolean;
 }) {
-  // Adapt navigation icon sizes to the current layout variant.
   const iconSize = compact ? 19 : 21;
 
   return (
     <View style={{ gap: compact ? 18 : 14 }}>
-      {/* Display the customer's profile avatar and personal information. */}
       <View
         style={{
           flexDirection: "row",
@@ -58,8 +55,6 @@ export function AccountSidebar({
           >
             {user.name} {user.surname}
           </T>
-
-          {/* Hide supplementary profile information in compact mode. */}
           {!compact && (
             <T style={{ color: color.muted, fontSize: 12 }} numberOfLines={2}>
               {user.email}
@@ -67,11 +62,7 @@ export function AccountSidebar({
           )}
         </View>
       </View>
-
       <View style={s.line} />
-
-      {/* Account settings navigation with active section indicators.
-          Disable interactions while an account operation is in progress. */}
       <View style={{ gap: 5 }}>
         <ProfileRow
           icon={<UserRound size={iconSize} color={color.ink} />}
@@ -94,10 +85,7 @@ export function AccountSidebar({
           onPress={() => select("delivery")}
         />
       </View>
-
       <View style={s.line} />
-
-      {/* Provide direct navigation to previous orders and saved favourites. */}
       <View style={{ gap: 5 }}>
         <ProfileRow
           icon={<ShoppingBag size={iconSize} color={color.ink} />}
@@ -116,10 +104,7 @@ export function AccountSidebar({
           onPress={() => go("favourites")}
         />
       </View>
-
       <View style={s.line} />
-
-      {/* Separate the sign-out action using destructive action styling. */}
       <ProfileRow
         icon={<LogOut size={iconSize} color={color.red} />}
         label="Sign out"

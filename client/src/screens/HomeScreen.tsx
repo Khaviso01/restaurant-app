@@ -10,8 +10,7 @@ import { useLayout } from "../hooks/useLayout";
 import { s } from "../theme/styles";
 import { Catalog, Food } from "../types/models";
 
-// Compose reusable homepage sections while keeping navigation
-// and presentation responsibilities separate.
+// Compose independent homepage sections without mixing presentation and navigation.
 export function Home({
   catalog,
   menu,
@@ -21,12 +20,9 @@ export function Home({
   menu: (c?: string) => void;
   showFood: (f: Food) => void;
 }) {
-  // Determine the responsive layout based on screen width.
   const { wide } = useLayout();
-
   return (
     <>
-      {/* Display the hero and category sections with responsive spacing. */}
       <View
         style={[s.section, { paddingTop: wide ? 54 : 28, paddingBottom: 40 }]}
       >
@@ -35,8 +31,6 @@ export function Home({
           <CategorySection catalog={catalog} menu={menu} />
         </View>
       </View>
-
-      {/* Preview the first four menu items with access to the full menu. */}
       <View
         style={[s.section, { backgroundColor: "#fff", paddingVertical: 44 }]}
       >
@@ -48,8 +42,6 @@ export function Home({
           <FoodGrid items={catalog.menu.slice(0, 4)} showFood={showFood} />
         </View>
       </View>
-
-      {/* Introduce the ordering process and restaurant brand story. */}
       <HowItWorks />
       <RestaurantStory menu={() => menu()} />
     </>

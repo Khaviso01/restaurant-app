@@ -10,45 +10,31 @@ import { Pressable, View } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Define supported notification types and the notification function signature.
 type ToastKind = "success" | "error" | "info";
 type Notify = (message: string, kind?: ToastKind) => void;
-
-// Provide global access to notifications through React Context.
 const ToastContext = createContext<Notify>(() => {});
 
-// Shared notification provider that remains mounted across screens.
-// Display one notification at a time without stacking or decorative icons.
+// A single notification host stays mounted across screens and resets its timer
+// when another action finishes. No notification stack or decorative icons.
 export function ToastProvider({ children }: React.PropsWithChildren) {
-  // Store the currently active notification.
   const [toast, setToast] = useState<{
     message: string;
     kind: ToastKind;
   } | null>(null);
-
-  // Retain the dismissal timer across component re-renders.
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Clear the active timer and dismiss the current notification.
   const dismiss = useCallback(() => {
     if (timeout.current) clearTimeout(timeout.current);
     timeout.current = null;
     setToast(null);
   }, []);
-
-  // Replace the existing notification and reset its dismissal timer.
   const notify: Notify = useCallback(
     (message, kind = "success") => {
       if (timeout.current) clearTimeout(timeout.current);
       setToast({ message, kind });
-
-      // Keep error messages visible longer to give users time to read them.
       timeout.current = setTimeout(dismiss, kind === "error" ? 5000 : 3200);
     },
     [dismiss],
   );
-
-  // Clean up pending timers when the provider unmounts.
   useEffect(
     () => () => {
       if (timeout.current) clearTimeout(timeout.current);
@@ -59,11 +45,8 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
   return (
     <ToastContext.Provider value={notify}>
       {children}
-
-      {/* Display the notification overlay only when a toast is active. */}
       {toast && (
         <View
-          // Allow interactions with underlying content outside the notification.
           pointerEvents="box-none"
           style={{
             position: "absolute",
@@ -75,7 +58,6 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
           }}
         >
           <View
-            // Announce notification messages to assistive technologies.
             accessibilityRole="alert"
             accessibilityLiveRegion="polite"
             style={{
@@ -102,8 +84,6 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
             >
               {toast.message}
             </T>
-
-            {/* Allow users to dismiss notifications before the timer expires. */}
             <Pressable
               accessibilityLabel="Dismiss notification"
               accessibilityRole="button"
@@ -119,7 +99,6 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
   );
 }
 
-// Custom hook for triggering notifications from components within the provider.
 export function useToast() {
   return useContext(ToastContext);
 }

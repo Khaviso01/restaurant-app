@@ -24,7 +24,7 @@ import { Navigate } from "../types/navigation";
 import { message } from "../utils/errors";
 import { uid } from "../utils/id";
 
-// Customer profile screen for managing favourite orders and reordering meals.
+// Private list: no favourites navigation outside the customer's profile.
 export function Favourites({
   token,
   go,
@@ -42,11 +42,9 @@ export function Favourites({
   const lock = useRef(false);
   const notify = useToast();
 
-  // Retrieve the authenticated customer's saved favourite orders.
   async function load() {
     setLoading(true);
     setError("");
-
     try {
       const result = await getFavourites(token);
       if (mounted.current) setOrders(result);
@@ -56,26 +54,19 @@ export function Favourites({
       if (mounted.current) setLoading(false);
     }
   }
-
-  // Reload favourites when the authentication token changes.
-  // Track the component lifecycle to avoid updates after unmounting.
   useEffect(() => {
     mounted.current = true;
     load();
-
     return () => {
       mounted.current = false;
     };
   }, [token]);
 
-  // Use a shared action lock to prevent concurrent operations
-  // and duplicate cart additions from repeated clicks.
+  // A single action lock prevents double-clicks from adding duplicate cart lines.
   async function act(operation: () => Promise<void>) {
     if (lock.current) return;
-
     lock.current = true;
     setBusy(true);
-
     try {
       await operation();
     } catch (e) {
@@ -85,35 +76,24 @@ export function Favourites({
       if (mounted.current) setBusy(false);
     }
   }
-
-  // Remove the favourite from the server and update the local list.
   const remove = (order: Order) =>
     act(async () => {
       await setFavourite(token, order.id, false);
-
       if (!mounted.current) return;
-
       setOrders((old) => old.filter((item) => item.id !== order.id));
       notify("Removed from favourites.");
     });
-
-  // Prepare a saved order using current menu information and pricing.
   const reorder = (order: Order) =>
     act(async () => {
       const draft = await prepareReorder(token, order.id);
       await refresh();
-
       if (!mounted.current) return;
-
-      // Preserve existing cart items and enforce the 100-line capacity limit.
+      // Keep the existing basket and use the latest menu prices and delivery fee.
       if (store.getState().cart.length + draft.length > 100)
         throw new Error("Your cart is full. Remove some items and try again.");
-
-      // Assign unique identifiers before appending the reordered meals.
       store.dispatch(
         cartActions.addMany(draft.map((line) => ({ ...line, id: uid() }))),
       );
-
       notify("Favourite order added to your cart.");
       go("cart");
     });
@@ -121,23 +101,18 @@ export function Favourites({
   return (
     <View style={[s.container, s.section, { maxWidth: 850, gap: 16 }]}>
       <ProfileHeader title="Favourites" back={() => go("profile")} />
-
       <Heading
         title="My favourite orders"
         subtitle="Your go-to meals, saved for another feast. Order again using current prices."
         action={<Heart size={24} color={color.ink} />}
       />
-
       <ErrorBox message={error} />
-
-      {/* Render the appropriate loading, error, populated, or empty state. */}
       {loading ? (
         <OrderSkeleton label="Loading favourites…" />
       ) : error ? (
         <Button label="Try again" onPress={load} />
       ) : orders.length ? (
         <>
-          {/* Display saved orders with removal and reorder actions. */}
           {orders.map((order) => (
             <FavouriteOrderCard
               key={order.id}
@@ -147,7 +122,6 @@ export function Favourites({
               onReorder={() => reorder(order)}
             />
           ))}
-
           <Link label="Back to profile" onPress={() => go("profile")} />
         </>
       ) : (

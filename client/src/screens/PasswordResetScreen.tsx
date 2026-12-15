@@ -15,8 +15,7 @@ import { color } from "../theme/tokens";
 import { Navigate } from "../types/navigation";
 import { message } from "../utils/errors";
 
-// Shared password recovery screen supporting email reset requests
-// and password updates through dedicated reset routes.
+// Email request and reset are separate routes so secure email links open directly.
 export function PasswordReset({
   reset = false,
   go,
@@ -26,9 +25,7 @@ export function PasswordReset({
   go: Navigate;
   onReset?: () => void;
 }) {
-  // Extract the password reset token from the current route.
   const { token } = useLocalSearchParams<{ token?: string }>();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -36,17 +33,11 @@ export function PasswordReset({
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const notify = useToast();
-
-  // Validate the reset token format before displaying the password form.
   const validLink =
     !reset || (typeof token === "string" && /^[a-f0-9]{64}$/.test(token));
-
-  // Handle password recovery requests and password reset submissions.
   const submit = async () => {
     if (busy) return;
     setError("");
-
-    // Enforce minimum password length and matching confirmation.
     if (reset && (password.length < 8 || password !== confirm)) {
       setError(
         password.length < 8
@@ -55,21 +46,15 @@ export function PasswordReset({
       );
       return;
     }
-
     setBusy(true);
-
     try {
-      // Select the appropriate endpoint and payload for the current mode.
       await api(
         reset ? "/reset-password" : "/forgot-password",
         undefined,
         "POST",
         reset ? { token, password } : { email },
       );
-
       setDone(true);
-
-      // Notify the application after a successful password update.
       if (reset) {
         onReset?.();
         notify("Password updated successfully.");
@@ -80,10 +65,7 @@ export function PasswordReset({
       setBusy(false);
     }
   };
-
-  // Select a visual indicator based on the recovery stage.
   const Icon = done ? CheckCircle2 : reset ? LockKeyhole : Mail;
-
   return (
     <View
       style={[
@@ -95,7 +77,6 @@ export function PasswordReset({
       <View style={{ alignSelf: "flex-start" }}>
         <Link label="Back to sign in" onPress={() => go("login")} />
       </View>
-
       <View
         style={{
           width: 62,
@@ -108,8 +89,6 @@ export function PasswordReset({
       >
         <Icon size={30} color={done ? color.green : color.ink} />
       </View>
-
-      {/* Adapt the heading and instructions to the current recovery stage. */}
       <Heading
         title={
           done
@@ -130,8 +109,6 @@ export function PasswordReset({
               : "Enter your email address and we’ll send you a secure link to reset your password."
         }
       />
-
-      {/* Render success feedback, invalid-link recovery, or the active form. */}
       {done ? (
         <>
           {!reset && (
@@ -139,10 +116,7 @@ export function PasswordReset({
               The link expires in 30 minutes and can only be used once.
             </T>
           )}
-
           <Button label="Back to sign in" onPress={() => go("login")} />
-
-          {/* Allow another reset request using a different email address. */}
           {!reset && (
             <Link
               label="Use a different email address"
@@ -164,8 +138,6 @@ export function PasswordReset({
       ) : (
         <View style={{ gap: 16 }}>
           <ErrorBox message={error} />
-
-          {/* Display masked password fields or an email recovery field. */}
           {reset ? (
             <>
               <Field
@@ -196,8 +168,6 @@ export function PasswordReset({
               placeholder="you@example.com"
             />
           )}
-
-          {/* Disable submission when required fields are empty or a request is active. */}
           <Button
             label={
               busy
@@ -210,8 +180,6 @@ export function PasswordReset({
             disabled={busy || (reset ? !password || !confirm : !email.trim())}
             onPress={submit}
           />
-
-          {/* Provide a recovery option for expired or unusable reset links. */}
           {reset && (
             <Link
               label="Request a new reset link"

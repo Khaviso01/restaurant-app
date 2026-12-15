@@ -31,8 +31,7 @@ import { message } from "../utils/errors";
 import { uid } from "../utils/id";
 import { lineTotal, money } from "../utils/pricing";
 
-// Checkout screen supporting delivery details, multiple payment methods,
-// order submission, and recovery of unfinished online payments.
+// Render checkout screen with typed properties.
 export function Checkout({
   catalog,
   user,
@@ -50,14 +49,10 @@ export function Checkout({
     dispatch = useDispatch();
   const { wide } = useLayout();
   const notify = useToast();
-
-  // Initialise delivery information and checkout interaction states.
   const [address, setAddress] = useState(user.address),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-
-  // Prioritise Paystack when available, followed by test cards
-  // and cash on delivery as alternative payment methods.
+  // Paystack handles card entry; cash on delivery always remains available.
   const cards = catalog.cards || [];
   const [method, setMethod] = useState(
     catalog.paystack
@@ -66,34 +61,23 @@ export function Checkout({
         ? "test-card"
         : "cash-on-delivery",
   );
-
-  // Restore the customer's preferred card when available.
   const [cardId, setCardId] = useState(
     cards.find((c) => c.id === user.cardId)?.id || cards[0]?.id || "",
   );
-
   const testPayment = cards.length > 0 && method === "test-card";
   const [requestId, setRequestId] = useState(uid);
   const online = !!catalog.paystack && method === "paystack";
   const [pending, setPending] = useState<PaymentAttempt | null>(null);
   const [checking, setChecking] = useState(!!catalog.paystack);
-
-  // Recover unfinished payments after a refresh, app restart,
-  // or return from the external Paystack checkout.
+  // Recover an unfinished payment even after a refresh, app restart or return from Paystack.
   useEffect(() => {
     if (!catalog.paystack) return;
-
     let active = true;
-
     api<PaymentAttempt | null>("/paystack/pending", token)
       .then(async (attempt) => {
         const remembered = await rememberedPayment(user.id);
-
         if (!active) return;
-
         setPending(attempt);
-
-        // Verify a locally remembered payment when no pending attempt is returned.
         if (!attempt && remembered)
           go(
             "payment-return?reference=" +
@@ -106,53 +90,37 @@ export function Checkout({
       .finally(() => {
         if (active) setChecking(false);
       });
-
-    // Prevent state updates after the effect has been cleaned up.
     return () => {
       active = false;
     };
   }, [token, catalog.paystack?.mode]);
-
-  // Open the hosted payment page using the appropriate platform mechanism.
   const openCheckout = async (url: string) => {
     if (Platform.OS === "web") window.location.assign(url);
     else await Linking.openURL(url);
   };
-
   const checkPayment = (attempt: PaymentAttempt) =>
     go("payment-return?reference=" + encodeURIComponent(attempt.reference));
-
   const submissionLock = useRef(false);
-
-  // Calculate the order subtotal and applicable delivery fee.
   const subtotal = cart.reduce((s, l) => s + lineTotal(l), 0);
   const total = subtotal + (cart.length ? catalog.restaurant.deliveryFee : 0);
-
-  // Prevent concurrent submissions and reuse the request ID when retrying.
+  // Keep one submission in flight and reuse the request ID if the network fails.
   const submit = async () => {
     if (
       submissionLock.current ||
       (!pending && (!cart.length || !address.trim()))
     )
       return;
-
     submissionLock.current = true;
     setBusy(true);
-
-    // Keep the processing feedback visible briefly for fast API responses.
+    // Allow the meaningful processing state to render even if the API responds immediately.
     const minimumDisplay = new Promise<void>((resolve) =>
       setTimeout(resolve, 700),
     );
-
     setError("");
-
-    // Abort stalled submission requests after 30 seconds.
+    // A stalled connection should not leave the processing overlay locked forever.
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
-
     try {
-      // Build the order payload with pricing, delivery information,
-      // selected payment method, and meal customisations.
       const payload = {
         requestId,
         address,
@@ -165,10 +133,7 @@ export function Checkout({
           quantity: l.quantity,
         })),
       };
-
       let order: Order;
-
-      // Initialise or recover an existing Paystack payment attempt.
       if (online || pending) {
         const attempt = await api<PaymentAttempt>(
           "/paystack/initialize",
@@ -177,10 +142,7 @@ export function Checkout({
           payload,
           controller.signal,
         );
-
         await minimumDisplay;
-
-        // Resolve failed payment attempts and prepare a new request ID.
         if (attempt.status === "failed") {
           await resolvePayment(user.id, attempt.reference, false);
           setPending(null);
@@ -188,31 +150,24 @@ export function Checkout({
           setError("The previous payment did not complete. Please try again.");
           return;
         }
-
-        // Persist the payment reference and cart snapshot for session recovery.
         if (attempt.requestId === requestId && !pending)
           await rememberPayment(user.id, attempt.reference, cart).catch(
             () => {},
           );
-
-        // Complete an already confirmed order or redirect to hosted checkout.
         if (attempt.order) {
           await resolvePayment(user.id, attempt.reference, true);
           order = attempt.order;
         } else {
           setPending(attempt);
-
           if (attempt.authorizationUrl)
             await openCheckout(attempt.authorizationUrl);
           else
             notify(
               "Your payment is still pending. Check its status before retrying.",
             );
-
           return;
         }
       } else {
-        // Submit cash-on-delivery and local test-card orders directly.
         order = await api<Order>(
           "/orders",
           token,
@@ -221,50 +176,37 @@ export function Checkout({
           controller.signal,
         );
       }
-
       await minimumDisplay;
-
-      // Clear the cart for successful non-Paystack orders.
       if (!online && !pending) dispatch(cartActions.clear());
-
       notify("Order placed successfully.");
       done(order);
     } catch (e) {
       await minimumDisplay;
-
-      // Provide specific feedback when the submission request times out.
       const detail = controller.signal.aborted
         ? "We couldn't confirm your order. Check your connection and retry here."
         : message(e);
-
       setError(detail);
-
       if (online || pending) {
-        // Recover potentially reserved payment references before another attempt.
+        // A timeout may have reserved a reference. Recover it without starting another payment.
         try {
           setPending(
             await api<PaymentAttempt | null>("/paystack/pending", token),
           );
         } catch {}
       }
-
       notify(detail, "error");
     } finally {
-      // Release the submission lock and restore checkout interaction.
       clearTimeout(timeout);
       submissionLock.current = false;
       setBusy(false);
     }
   };
-
   return (
     <View style={[s.container, s.section]}>
       <Heading
         title="Checkout"
         subtitle="Review your delivery details and confirm your feast."
       />
-
-      {/* Adapt the checkout layout to desktop and mobile screen sizes. */}
       <View
         style={{
           flexDirection: wide ? "row" : "column",
@@ -279,7 +221,6 @@ export function Checkout({
             gap: 14,
           }}
         >
-          {/* Allow customers to customise the delivery address for this order. */}
           <CardBox>
             <View style={s.row}>
               <MapPin size={23} color={color.ink} />
@@ -287,25 +228,20 @@ export function Checkout({
                 Delivery details
               </T>
             </View>
-
             <T style={s.muted}>
               {user.name} {user.surname} · {user.phone}
             </T>
-
             <Field
               label="Drop-off address"
               value={address}
               onChangeText={setAddress}
               multiline
             />
-
             <T style={s.muted}>
               You can change the address for this order without changing your
               profile.
             </T>
           </CardBox>
-
-          {/* Display payment options according to the catalogue configuration. */}
           <CardBox>
             <View style={s.row}>
               <Banknote size={24} color={color.ink} />
@@ -313,7 +249,6 @@ export function Checkout({
                 Payment
               </T>
             </View>
-
             {catalog.paystack ? (
               <>
                 <Choice
@@ -321,14 +256,11 @@ export function Checkout({
                   selected={online}
                   onPress={() => setMethod("paystack")}
                 />
-
                 <Choice
                   label="Cash on delivery"
                   selected={!online}
                   onPress={() => setMethod("cash-on-delivery")}
                 />
-
-                {/* Explain the distinction between test and live payments. */}
                 {online && (
                   <T style={s.muted}>
                     {catalog.paystack.mode === "test"
@@ -344,14 +276,11 @@ export function Checkout({
                   selected={testPayment}
                   onPress={() => setMethod("test-card")}
                 />
-
                 <Choice
                   label="Cash on delivery"
                   selected={!testPayment}
                   onPress={() => setMethod("cash-on-delivery")}
                 />
-
-                {/* Show the local card picker only for test-card payments. */}
                 {testPayment && (
                   <CardPicker
                     cards={cards}
@@ -363,7 +292,6 @@ export function Checkout({
             ) : (
               <T weight="medium">Cash on delivery</T>
             )}
-
             {!testPayment && !online && (
               <T style={s.muted}>
                 Pay for your order when it arrives. No online payment is
@@ -372,8 +300,6 @@ export function Checkout({
             )}
           </CardBox>
         </View>
-
-        {/* Present the order breakdown, pricing, and payment actions. */}
         <View
           style={{
             flex: wide ? 1 : undefined,
@@ -390,19 +316,14 @@ export function Checkout({
                 {l.quantity} × {l.food.name}
               </T>
             ))}
-
             <ErrorBox message={error} />
-
-            {/* Prioritise resolving pending payments before accepting new orders. */}
             {pending ? (
               <View style={{ gap: 9 }}>
                 <T weight="semi">Payment awaiting confirmation</T>
-
                 <T style={s.muted}>
                   Your original checkout for {money(pending.total)} is still
                   open. Complete or verify it before placing another order.
                 </T>
-
                 <Button
                   label={
                     pending.authorizationUrl
@@ -418,7 +339,6 @@ export function Checkout({
                       : submit()
                   }
                 />
-
                 <Button
                   label="Check payment status"
                   secondary
@@ -428,7 +348,6 @@ export function Checkout({
               </View>
             ) : (
               <>
-                {/* Enable checkout once payment recovery and required details are ready. */}
                 <Button
                   label={
                     busy
@@ -441,7 +360,6 @@ export function Checkout({
                   onPress={submit}
                   icon={<LockKeyhole size={16} color="#fff" />}
                 />
-
                 <T
                   style={{
                     fontSize: 12,
@@ -457,13 +375,10 @@ export function Checkout({
                 </T>
               </>
             )}
-
             <Link label="Return to cart" onPress={() => go("cart")} />
           </Summary>
         </View>
       </View>
-
-      {/* Display processing feedback using the active payment method and total. */}
       <OrderProcessingModal
         visible={busy}
         total={pending?.total ?? total}

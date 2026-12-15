@@ -4,11 +4,9 @@ import { color } from "../../theme/tokens";
 import { money } from "../../utils/pricing";
 import { T } from "../common/Typography";
 
-// Shared accent colour for the order processing interface.
+// A focused, non-dismissible order state. The API decides success or failure.
 export const orderAccent = color.ink;
 
-// Non-dismissible processing modal displayed while awaiting order confirmation
-// or preparing a secure Paystack checkout.
 export function OrderProcessingModal({
   visible,
   total,
@@ -21,14 +19,12 @@ export function OrderProcessingModal({
   paystack?: boolean;
 }) {
   return (
-    // Prevent manual dismissal while the order is being processed.
     <Modal
       transparent
       visible={visible}
       animationType="fade"
       onRequestClose={() => {}}
     >
-      {/* Dim the background to keep the user's focus on the processing state. */}
       <View
         style={{
           flex: 1,
@@ -55,14 +51,10 @@ export function OrderProcessingModal({
           }}
         >
           <View style={{ height: 4, backgroundColor: orderAccent }} />
-
           <View style={{ alignItems: "center", padding: 24, gap: 15 }}>
-            {/* Display the formatted order total being processed. */}
             <T weight="semi" style={{ fontSize: 32, letterSpacing: -1.2 }}>
               {money(total)}
             </T>
-
-            {/* Provide accessible visual feedback while awaiting a response. */}
             <View
               accessibilityRole="progressbar"
               accessibilityLabel="Placing order"
@@ -79,8 +71,6 @@ export function OrderProcessingModal({
             >
               <ActivityIndicator size="large" color={orderAccent} />
             </View>
-
-            {/* Adapt the processing message to the selected payment flow. */}
             <T
               weight="semi"
               style={{ fontSize: 21, letterSpacing: -0.6, textAlign: "center" }}
@@ -99,9 +89,6 @@ export function OrderProcessingModal({
                 ? "We're preparing your secure Paystack payment. Please wait."
                 : "We're confirming your order. Please don't close this screen."}
             </T>
-
-            {/* Display payment-specific information to distinguish secure
-                checkout, simulated payments, and cash on delivery. */}
             <View
               style={{
                 flexDirection: "row",

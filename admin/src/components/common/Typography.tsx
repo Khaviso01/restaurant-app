@@ -1,8 +1,7 @@
 import { Text, TextProps } from "react-native";
 import { color, font } from "../../theme/tokens";
 
-// Reusable typography component that maintains consistent
-// font families, colours, and text sizing across the application.
+// Render typography with typed properties.
 export function T({
   style,
   weight = "regular",
@@ -12,10 +11,7 @@ export function T({
     <Text
       {...props}
       style={[
-        // Apply the selected font weight and default theme styling.
         { fontFamily: font[weight], color: color.ink, fontSize: 14 },
-
-        // Allow custom styles to override the default typography.
         style,
       ]}
     />

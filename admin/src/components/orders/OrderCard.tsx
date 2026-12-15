@@ -8,7 +8,7 @@ import { money } from "../../utils/pricing";
 import { CardBox } from "../common/Card";
 import { T } from "../common/Typography";
 
-// Display order details with support for additional management actions.
+// Render order card with typed properties.
 export function OrderCard({
   order,
   children,
@@ -24,7 +24,6 @@ export function OrderCard({
           gap: 8,
         }}
       >
-        {/* Display a shortened order reference and localised creation date. */}
         <View>
           <T weight="semi" style={{ fontSize: 17 }}>
             #{order.id.slice(0, 8).toUpperCase()}
@@ -33,8 +32,6 @@ export function OrderCard({
             {new Date(order.created).toLocaleString("en-ZA")}
           </T>
         </View>
-
-        {/* Highlight delivered orders using a distinct status background. */}
         <View
           style={{
             backgroundColor:
@@ -49,8 +46,6 @@ export function OrderCard({
           </T>
         </View>
       </View>
-
-      {/* Display ordered meals, quantities, prices, and selected modifiers. */}
       {order.lines.map((l, i) => (
         <View key={i} style={{ gap: 4 }}>
           <View style={[s.row, { justifyContent: "space-between" }]}>
@@ -59,7 +54,6 @@ export function OrderCard({
             </T>
             <T>{money(l.total)}</T>
           </View>
-
           {l.options.length > 0 && (
             <T style={{ fontSize: 12, color: color.muted }}>
               {l.options.map((o) => o.name).join(" · ")}
@@ -67,21 +61,15 @@ export function OrderCard({
           )}
         </View>
       ))}
-
       <View style={s.line} />
-
-      {/* Present delivery information, payment details, and the order total. */}
       <T style={s.muted}>Delivery: {order.address}</T>
       <T style={s.muted}>{paymentLabel(order.payment)}</T>
-
       <View style={[s.row, { justifyContent: "space-between" }]}>
         <T weight="semi">Total</T>
         <T weight="semi" style={{ fontSize: 19 }}>
           {money(order.total)}
         </T>
       </View>
-
-      {/* Allow parent components to inject order-specific management controls. */}
       {children}
     </CardBox>
   );

@@ -4,8 +4,7 @@ import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable quantity stepper with increment and decrement controls.
-// Restrict quantity changes to a minimum of 1 and a maximum of 99.
+// Render quantity stepper with typed properties.
 export function Stepper({
   value,
   onChange,
@@ -15,7 +14,6 @@ export function Stepper({
 }) {
   return (
     <View style={s.stepper}>
-      {/* Decrease quantity and disable the button at the minimum limit. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Decrease quantity"
@@ -25,11 +23,7 @@ export function Stepper({
       >
         <Minus size={16} color={value <= 1 ? "#aaa" : color.ink} />
       </Pressable>
-
-      {/* Display the current quantity. */}
       <T weight="semi">{value}</T>
-
-      {/* Increase quantity and prevent exceeding the maximum limit. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Increase quantity"

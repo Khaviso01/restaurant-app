@@ -4,8 +4,7 @@ import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable button supporting primary and secondary variants,
-// disabled states, optional icons, and custom styling.
+// Render button with typed properties.
 export function Button({
   label,
   onPress,
@@ -27,7 +26,6 @@ export function Button({
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
-      // Apply variant styling and visual feedback for interaction states.
       style={({ pressed }) => [
         s.button,
         secondary && s.secondary,
@@ -36,7 +34,6 @@ export function Button({
         style,
       ]}
     >
-      {/* Adjust the label colour according to the button variant. */}
       <T
         weight="medium"
         style={{
@@ -47,8 +44,6 @@ export function Button({
       >
         {label}
       </T>
-
-      {/* Render an optional icon alongside the button label. */}
       {icon}
     </Pressable>
   );

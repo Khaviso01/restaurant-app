@@ -4,7 +4,7 @@ import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable button with configurable styling, icons, and interaction states.
+// Render button with typed properties.
 export function Button({
   label,
   onPress,
@@ -26,15 +26,9 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-
-      // Communicate interaction states to assistive technologies.
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
-
-      // Prevent interactions while disabled or loading.
       disabled={disabled || loading}
       onPress={onPress}
-
-      // Apply conditional styling and allow custom style overrides.
       style={({ pressed }) => [
         s.button,
         secondary && s.secondary,
@@ -43,7 +37,6 @@ export function Button({
         style,
       ]}
     >
-      {/* Adjust text colour based on the button variant. */}
       <T
         weight="medium"
         style={{
@@ -54,8 +47,6 @@ export function Button({
       >
         {label}
       </T>
-
-      {/* Replace the optional icon with a spinner during loading. */}
       {loading ? (
         <ActivityIndicator
           size="small"

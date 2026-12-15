@@ -19,32 +19,24 @@ import { Order } from "../types/models";
 import { Navigate } from "../types/navigation";
 import { message } from "../utils/errors";
 
-// Customer order history screen with expandable order details
-// and favourite order management.
+// Render orders screen with typed properties.
 export function Orders({ token, go }: { token: string; go: Navigate }) {
-  // Track retrieved orders, loading states, and request errors.
   const [orders, setOrders] = useState<Order[]>([]),
     [loading, setLoading] = useState(true),
     [error, setError] = useState("");
-
   const [saving, setSaving] = useState(false);
-
-  // Keep all orders collapsed initially and allow only one expanded order.
+  // Start with all orders collapsed. Opening one closes the previous order.
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const busy = useRef(false);
   const notify = useToast();
 
-  // Update the favourite status while preventing concurrent save requests.
+  // Save/remove the order, then reflect the actual server result in its heart.
   async function toggle(order: Order) {
     if (busy.current) return;
-
     busy.current = true;
     setSaving(true);
-
     try {
       const result = await setFavourite(token, order.id, !order.favourite);
-
-      // Synchronise the local favourite status with the server response.
       setOrders((old) =>
         old.map((item) =>
           item.id === order.id
@@ -52,25 +44,19 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
             : item,
         ),
       );
-
       notify(
         result.favourite ? "Added to favourites." : "Removed from favourites.",
       );
     } catch (e) {
       notify(message(e), "error");
     } finally {
-      // Release the action lock regardless of the request outcome.
       busy.current = false;
       setSaving(false);
     }
   }
-
-  // Retrieve the authenticated customer's order history
-  // and reset expanded rows when refreshing.
   const load = async () => {
     setLoading(true);
     setExpandedOrderId(null);
-
     try {
       setOrders(await api<Order[]>("/orders", token));
       setError("");
@@ -80,15 +66,11 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
       setLoading(false);
     }
   };
-
-  // Fetch order history on initial render and authentication token changes.
   React.useEffect(() => {
     load();
   }, [token]);
-
   return (
     <View style={[s.container, s.section, { maxWidth: 850, gap: 14 }]}>
-      {/* Provide accessible navigation back to the customer profile. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back to profile"
@@ -98,8 +80,6 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
         <ArrowLeft size={18} color={color.ink} />
         <T weight="medium">Back to profile</T>
       </Pressable>
-
-      {/* Allow manual refresh when no favourite update is in progress. */}
       <Heading
         title="Order history"
         action={
@@ -111,15 +91,11 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
           />
         }
       />
-
       <ErrorBox message={error} />
-
-      {/* Display loading feedback, order history, or an empty state. */}
       {loading ? (
         <OrderSkeleton label="Loading orders…" compact />
       ) : orders.length ? (
         <View style={{ borderTopWidth: 1, borderColor: color.border }}>
-          {/* Render expandable order rows with individual favourite controls. */}
           {orders.map((o) => (
             <OrderHistoryRow
               key={o.id}

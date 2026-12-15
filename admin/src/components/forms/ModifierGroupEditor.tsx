@@ -7,7 +7,7 @@ import { CardBox } from "../common/Card";
 import { Field } from "../common/Input";
 import { Link } from "../common/Link";
 
-// Manage individual meal modifier groups and their customisation options.
+// Edit one modifier group and its options without changing the rest of the meal.
 export function ModifierGroupEditor({
   g,
   groupChange,
@@ -24,8 +24,6 @@ export function ModifierGroupEditor({
         value={g.name}
         onChangeText={(name) => groupChange(g.id, { ...g, name })}
       />
-
-      {/* Configure the minimum and maximum selections allowed per group. */}
       <View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Field
@@ -48,8 +46,6 @@ export function ModifierGroupEditor({
           />
         </View>
       </View>
-
-      {/* Render editable fields for each existing modifier option. */}
       {g.options.map((o) => (
         <View
           key={o.id}
@@ -60,7 +56,6 @@ export function ModifierGroupEditor({
             paddingTop: 10,
           }}
         >
-          {/* Update the selected option without modifying other options. */}
           <Field
             label="Option name"
             value={o.name}
@@ -73,8 +68,6 @@ export function ModifierGroupEditor({
               })
             }
           />
-
-          {/* Display prices in ZAR and convert edited values back to cents. */}
           <Field
             label="Extra price (ZAR; 0 = included)"
             keyboardType="decimal-pad"
@@ -90,8 +83,6 @@ export function ModifierGroupEditor({
               })
             }
           />
-
-          {/* Remove the selected option using its unique identifier. */}
           <Link
             label="Remove option"
             onPress={() =>
@@ -103,8 +94,6 @@ export function ModifierGroupEditor({
           />
         </View>
       ))}
-
-      {/* Append a new option with a unique ID and no additional cost. */}
       <Link
         label="Add option"
         onPress={() =>
@@ -117,8 +106,6 @@ export function ModifierGroupEditor({
           })
         }
       />
-
-      {/* Delegate removal of the entire modifier group to the parent. */}
       <Button secondary label="Remove group" onPress={() => removeGroup()} />
     </CardBox>
   );

@@ -3,7 +3,7 @@ import { Pressable } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable link component for navigation and lightweight actions.
+// Render link with typed properties.
 export function Link({
   label,
   onPress,
@@ -23,8 +23,6 @@ export function Link({
       }}
     >
       <T weight="medium">{label}</T>
-
-      {/* Provide a consistent visual indicator for navigation actions. */}
       <ArrowUpRight size={15} color={color.ink} />
     </Pressable>
   );

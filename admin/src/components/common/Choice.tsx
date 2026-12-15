@@ -4,8 +4,7 @@ import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Reusable checkbox component supporting selection states,
-// optional detail labels, and accessible interactions.
+// Render choice with typed properties.
 export function Choice({
   label,
   detail,
@@ -27,7 +26,6 @@ export function Choice({
         selected && { borderColor: color.ink, backgroundColor: "#F7F6F3" },
       ]}
     >
-      {/* Update the checkbox appearance based on its selection state. */}
       <View
         style={[
           s.check,
@@ -36,10 +34,7 @@ export function Choice({
       >
         {selected && <Check color="white" size={13} />}
       </View>
-
       <T style={{ flex: 1 }}>{label}</T>
-
-      {/* Display additional information when a detail label is provided. */}
       {detail && (
         <T weight="medium" style={{ color: color.muted }}>
           {detail}

@@ -5,14 +5,11 @@ import { Button } from "../common/Button";
 import { T } from "../common/Typography";
 import { ImageFood } from "../food/FoodImage";
 
-// Restaurant story section showcasing food photography,
-// brand messaging, and a call to action.
+// A secondary editorial section uses restaurant photography and a menu action.
 export function RestaurantStory({ menu }: { menu: () => void }) {
   const { wide } = useLayout();
-
   return (
     <View style={[s.section, { backgroundColor: "#fff" }]}>
-      {/* Display content side by side on wider screens and stack it on mobile. */}
       <View
         style={[
           s.container,
@@ -23,7 +20,6 @@ export function RestaurantStory({ menu }: { menu: () => void }) {
           },
         ]}
       >
-        {/* Display restaurant photography with responsive sizing. */}
         <View
           style={{
             flex: wide ? 1 : undefined,
@@ -32,8 +28,6 @@ export function RestaurantStory({ menu }: { menu: () => void }) {
         >
           <ImageFood food="chicken" style={{ aspectRatio: 1.45 }} />
         </View>
-
-        {/* Present the restaurant's brand story and food philosophy. */}
         <View style={{ flex: 1, gap: 14 }}>
           <T weight="semi" style={{ fontSize: 32, letterSpacing: -1.5 }}>
             Cooked with care, served with flavour.
@@ -42,8 +36,6 @@ export function RestaurantStory({ menu }: { menu: () => void }) {
             Our menu celebrates honest ingredients, generous portions and
             flavours worth coming back for.
           </T>
-
-          {/* Encourage users to explore the restaurant menu. */}
           <Button
             label="Find your feast"
             onPress={() => menu()}

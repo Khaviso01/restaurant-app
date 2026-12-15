@@ -1,5 +1,4 @@
-// Centralise order statuses for consistent use across the admin dashboard,
-// order management controls, filtering, and analytics components.
+// Shared order statuses logic.
 export const states = [
   "Pending",
   "Preparing",

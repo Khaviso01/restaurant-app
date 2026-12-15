@@ -1,6 +1,6 @@
 import { ImageSourcePropType } from "react-native";
 
-// Map food identifiers to locally stored PNG images.
+// Shared food images logic.
 export const source: Record<string, ImageSourcePropType> = {
   burger: require("../../assets/burger.png"),
   chicken: require("../../assets/chicken.png"),
@@ -10,6 +10,5 @@ export const source: Record<string, ImageSourcePropType> = {
   shake: require("../../assets/shake.png"),
 };
 
-// Return a local image, remote image or fallback image.
 export const picture = (name: string) =>
   source[name] || (/https:\/\//.test(name) ? { uri: name } : source.burger);
