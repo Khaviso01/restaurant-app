@@ -10,7 +10,7 @@ import { api } from "../services/api";
 import { User } from "../types/models";
 import { errorText } from "../utils/errors";
 
-// Render login screen with typed properties.
+// Authenticate staff before opening the administrator workspace.
 export function AdminLogin({
   onAuth,
 }: {
@@ -21,6 +21,7 @@ export function AdminLogin({
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  // Block duplicate requests while validating administrator credentials.
   const submit = async () => {
     if (busy) return;
     setBusy(true);
@@ -32,6 +33,7 @@ export function AdminLogin({
         "POST",
         { email, password },
       );
+      // Reject a valid customer account when it tries to access the staff application.
       if (result.user.role !== "admin")
         throw new Error("This account is not an administrator.");
       onAuth(result.token, result.user);

@@ -10,7 +10,7 @@ import { s } from "../theme/styles";
 import { color } from "../theme/tokens";
 import { Catalog, Food } from "../types/models";
 
-// Render menu screen with typed properties.
+// Filter available meals by category and search text while keeping the same card grid.
 export function Menu({
   catalog,
   category,
@@ -26,6 +26,7 @@ export function Menu({
   setSearch: (s: string) => void;
   showFood: (f: Food) => void;
 }) {
+  // Apply both category and text matching without modifying the source catalogue.
   const list = catalog.menu.filter(
     (f) =>
       (category === "All" || f.category === category) &&

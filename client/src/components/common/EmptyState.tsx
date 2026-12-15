@@ -5,7 +5,7 @@ import { color } from "../../theme/tokens";
 import { CardBox } from "./Card";
 import { T } from "./Typography";
 
-// Render empty state with typed properties.
+// Show a helpful empty state when there is no data to display.
 export function Empty({
   title,
   detail,

@@ -24,6 +24,7 @@ export function Analytics({
   openOrders: () => void;
 }) {
   const { wide } = useLayout();
+  // Calculate summary metrics once from the current order list before passing them to charts.
   const { delivered, revenue, daily, best } =
     calculateAnalytics(orders);
   return (

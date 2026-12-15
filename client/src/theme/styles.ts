@@ -1,10 +1,12 @@
 import { StyleSheet } from "react-native";
 import { color, font } from "./tokens";
 
-// Shared styles logic.
+// Shared component styles maintain consistent spacing, controls and responsive containers.
 export const s = StyleSheet.create({
+  // Limit content width while keeping it centered on larger screens.
   container: { width: "100%", maxWidth: 1200, alignSelf: "center" },
   section: { paddingHorizontal: 24, paddingVertical: 32 },
+  // Use a consistent minimum touch target and rounded action shape.
   button: {
     backgroundColor: color.ink,
     borderRadius: 999,
@@ -16,11 +18,13 @@ export const s = StyleSheet.create({
     flexDirection: "row",
     gap: 9,
   },
+  // Preserve the button dimensions while switching to an outlined variant.
   secondary: {
     backgroundColor: "transparent",
     borderWidth: 1,
     borderColor: color.ink,
   },
+  // Apply the common font, spacing and border treatment to form fields.
   input: {
     minHeight: 48,
     paddingVertical: 12,
@@ -33,6 +37,7 @@ export const s = StyleSheet.create({
     fontSize: 14,
     color: color.ink,
   },
+  // Use the shared surface treatment for grouped information.
   card: {
     padding: 20,
     borderColor: color.border,
@@ -49,6 +54,7 @@ export const s = StyleSheet.create({
     overflow: "hidden",
   },
   muted: { color: color.muted, lineHeight: 21 },
+  // Arrange quantity controls horizontally within one compact pill.
   stepper: {
     borderWidth: 1,
     borderColor: color.border,
@@ -63,6 +69,7 @@ export const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // Align selectable options with their text labels and check indicators.
   choice: {
     flexDirection: "row",
     gap: 10,
@@ -83,5 +90,6 @@ export const s = StyleSheet.create({
   },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   line: { height: 1, backgroundColor: color.border },
+  // Keep the application background consistent across screens.
   page: { flex: 1, backgroundColor: color.canvas },
 });

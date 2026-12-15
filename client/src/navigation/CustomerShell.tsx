@@ -35,8 +35,7 @@ import { color } from "../theme/tokens";
 import { CartLine, Catalog, Food, Order, User } from "../types/models";
 import { Navigate } from "../types/navigation";
 
-// Render customer shell with typed properties.
-// Route files select their own screen; shared session and navigation stay in the shell.
+// Keep customer navigation, session restrictions and cart state together across routes.
 const RouteContext = createContext<Record<string, React.ReactNode>>({});
 export function CustomerRoute({ name }: { name: string }) {
   return <>{useContext(RouteContext)[name] || null}</>;
@@ -59,6 +58,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
     props;
   const { wide } = useLayout();
   const cart = useSelector((state: RootState) => state.cart);
+  // Keep menu filters, selected meals and checkout destination alive across route changes.
   const [category, setCategory] = useState("All"),
     [search, setSearch] = useState(""),
     [selected, setSelected] = useState<Food | null>(null),
@@ -72,6 +72,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
   const notify = useToast();
   // Only browsing pages show the app promotion, footer and staff link.
   const showBrowsingFooter = page === "home" || page === "menu";
+  // Use the flat application canvas on account, checkout and order screens.
   const plainSurface = [
     "menu",
     "profile",
@@ -79,6 +80,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
     "favourites",
     "orders",
   ].includes(page);
+  // Show the combined quantity of all cart lines in navigation.
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
   // Reuse the same detail screen for new items and cart-line edits.
   const showFood = (food: Food, line?: CartLine) => {
@@ -100,6 +102,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
       go("login");
     }
   };
+  // Route protected account and checkout destinations through the login guard.
   const navigate = (dest: string) => {
     if (
       ["profile", "edit-profile", "favourites", "orders", "checkout"].includes(
@@ -126,6 +129,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
       setAfterLogin(page);
       go("login");
     }
+    // Return to the menu or history if a direct link lacks its required in-memory selection.
     if (page === "food" && !selected) go("menu");
     if (page === "confirmed" && !confirmed) go("orders");
   }, [page, user, selected, confirmed]);
@@ -142,10 +146,12 @@ export function Customer(props: React.PropsWithChildren<Props>) {
     setAfterLogin("profile");
     go(destination);
   };
+  // Keep the confirmed server order available for the receipt screen.
   const completeOrder = (order: Order) => {
     setConfirmed(order);
     go("confirmed");
   };
+  // Map route names to reusable screens with shared catalogue and navigation callbacks.
   const screens: Record<string, React.ReactNode> = {
     home: <Home catalog={catalog} menu={menu} showFood={showFood} />,
     menu: (

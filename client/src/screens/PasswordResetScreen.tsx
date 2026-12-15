@@ -25,6 +25,7 @@ export function PasswordReset({
   go: Navigate;
   onReset?: () => void;
 }) {
+  // Retrieve the one-time recovery token from the email link's route parameters.
   const { token } = useLocalSearchParams<{ token?: string }>();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,11 +34,13 @@ export function PasswordReset({
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const notify = useToast();
+  // Check that a reset link contains a valid token before showing the reset form.
   const validLink =
     !reset || (typeof token === "string" && /^[a-f0-9]{64}$/.test(token));
   const submit = async () => {
     if (busy) return;
     setError("");
+    // Validate the new password and confirmation before sending a request.
     if (reset && (password.length < 8 || password !== confirm)) {
       setError(
         password.length < 8
@@ -48,6 +51,7 @@ export function PasswordReset({
     }
     setBusy(true);
     try {
+      // Send either a recovery email request or a password update through the appropriate endpoint.
       await api(
         reset ? "/reset-password" : "/forgot-password",
         undefined,
@@ -55,6 +59,7 @@ export function PasswordReset({
         reset ? { token, password } : { email },
       );
       setDone(true);
+      // Return the customer to sign-in after a successful password change.
       if (reset) {
         onReset?.();
         notify("Password updated successfully.");
@@ -65,6 +70,7 @@ export function PasswordReset({
       setBusy(false);
     }
   };
+  // Select the visual state for email recovery, password change or completion.
   const Icon = done ? CheckCircle2 : reset ? LockKeyhole : Mail;
   return (
     <View

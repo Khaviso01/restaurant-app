@@ -4,7 +4,7 @@ import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Render quantity stepper with typed properties.
+// Quantity controls delegate changes to the parent and respect the supported limits.
 export function Stepper({
   value,
   onChange,

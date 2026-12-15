@@ -28,21 +28,25 @@ import { fileURLToPath } from "node:url";
 import { seedMenu, restaurant } from "./seed.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// Hash opaque session and reset tokens before writing them to persistent storage.
 const hashToken = (token) => createHash("sha256").update(token).digest("hex");
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
+// Normalize required text fields and reject values exceeding their allowed length.
 const text = (value, name, max = 300) => {
   if (typeof value !== "string" || !value.trim() || value.length > max)
     fail(400, "Enter a valid " + name + ".");
   return value.trim();
 };
+// Use a lowercase email address as the unique account identifier.
 const email = (value) => {
   const result = text(value, "email").toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result))
     fail(400, "Enter a valid email address.");
   return result;
 };
+// Validate amounts and quantities as bounded integers rather than floating-point input.
 const integer = (v, min, max, label) => {
   if (!Number.isSafeInteger(v) || v < min || v > max)
     fail(400, "Invalid " + label + ".");
@@ -59,6 +63,7 @@ function passwordHash(password) {
   const salt = randomBytes(16).toString("hex");
   return salt + ":" + scryptSync(password, salt, 64).toString("hex");
 }
+// Compare derived password hashes without revealing differences through comparison timing.
 function verifyPassword(password, stored) {
   if (typeof password !== "string" || password.length > 128) return false;
   const [salt, hash] = stored.split(":");
@@ -95,12 +100,14 @@ export async function createServer({
   },
   downloadDir = resolve(root, "downloads"),
 } = {}) {
+  // Fail startup when production requires a database or email provider that is missing.
   if (!databaseUrl && !dbPath && process.env.REQUIRE_DATABASE_URL === "true")
     throw new Error("DATABASE_URL is required for hosted deployments.");
   if (process.env.REQUIRE_EMAIL === "true" && !mailer)
     throw new Error(
       "Set RESEND_API_KEY and EMAIL_FROM to enable transactional email.",
     );
+  // Open the configured database before exposing any HTTP endpoints.
   const db = await openDatabase({
     dbPath:
       dbPath || process.env.DB_PATH || resolve(root, "data/feasts.sqlite"),
@@ -126,6 +133,7 @@ export async function createServer({
     await db.close();
     throw error;
   }
+  // Decide whether sandbox payment records should be visible under the current gateway configuration.
   const includeSandboxOrders =
     testPayments ||
     paystack?.mode === "test" ||
@@ -139,6 +147,7 @@ export async function createServer({
     order.payment?.mode !== "simulation" &&
     (!["test-card", "paystack-test"].includes(order.payment?.mode) ||
       includeSandboxOrders);
+  // Remove internal profile fields and expose only the card metadata supported by this mode.
   const profile = (row) => {
     const { cardId, ...details } = parse(row.profile);
     return {
@@ -151,6 +160,7 @@ export async function createServer({
         : {}),
     };
   };
+  // Validate account input before inserting the user record.
   async function createUser(data, role = "customer") {
     const e = email(data.email);
     if (retired(e)) fail(400, "This email address is reserved.");
@@ -166,6 +176,7 @@ export async function createServer({
       if (!selected) fail(400, "Choose a valid test payment method.");
       p.cardId = selected.id;
     }
+    // Use a unique account ID and let the database enforce email uniqueness.
     const id = randomUUID();
     const inserted = await db.run(
       "INSERT INTO users (id,email,password,role,profile) VALUES (?,?,?,?,?) ON CONFLICT (email) DO NOTHING",
@@ -183,6 +194,7 @@ export async function createServer({
     await db.run(
       "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email IN ('admin@feasts.test','customer@feasts.test'))",
     );
+    // Read administrator credentials from environment configuration instead of the customer form.
     const { email: adminEmail, password: adminPassword } = adminCredentials;
     if (adminEmail && adminPassword) {
       const e = email(adminEmail);
@@ -203,6 +215,7 @@ export async function createServer({
           "admin",
         );
     }
+    // Verify that a usable administrator account exists when required by configuration.
     if (
       databaseUrl &&
       !(await db.get(
@@ -219,11 +232,13 @@ export async function createServer({
   const outbox = startOutbox(db, mailer);
   // Persist rate limits across restarts and multiple server instances.
   async function limited(key, max) {
+    // Reset the rate-limit window after fifteen minutes.
     const cutoff = Date.now() - 900000;
     await db.run(
       "DELETE FROM auth_limits WHERE window_start<?",
       cutoff - 900000,
     );
+    // Atomically increment the attempt counter across server processes.
     const result = await db.get(
       "INSERT INTO auth_limits (key,window_start,attempts) VALUES (?,?,1) ON CONFLICT (key) DO UPDATE SET attempts=CASE WHEN auth_limits.window_start<? THEN 1 ELSE auth_limits.attempts+1 END,window_start=CASE WHEN auth_limits.window_start<? THEN excluded.window_start ELSE auth_limits.window_start END RETURNING attempts",
       hashToken(key),
@@ -233,7 +248,9 @@ export async function createServer({
     );
     return Number(result.attempts) > max;
   }
+  // Return a session token to the caller and store its hash in the database.
   async function session(user, conn = db) {
+    // Create a fresh bearer token and retain only its hash with an expiry.
     const token = randomBytes(32).toString("hex");
     await conn.run(
       "INSERT INTO sessions VALUES (?,?,?)",
@@ -245,6 +262,7 @@ export async function createServer({
   }
   // Equal-cost password verification prevents a fast response for unknown accounts.
   const dummyPassword = passwordHash(randomBytes(32).toString("hex"));
+  // Validate the bearer token and enforce the required role for protected routes.
   async function auth(req, admin = false) {
     const t = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
     if (!t) fail(401, "Please sign in first.");
@@ -258,6 +276,7 @@ export async function createServer({
     if (admin && row.role !== "admin") fail(403, "Admin access required.");
     return profile(row);
   }
+  // Keep restaurant settings, menu and order queries behind reusable helpers.
   const settings = async () =>
     parse((await db.get("SELECT data FROM settings WHERE id=1")).data);
   const menu = async () =>
@@ -283,9 +302,11 @@ export async function createServer({
     );
     return row ? parse(row.data) : undefined;
   }
+  // Validate administrative menu input before accepting new or edited food items.
   function validateItem(input, id) {
     const groups = Array.isArray(input.groups) ? input.groups : [];
     if (groups.length > 12) fail(400, "Too many option groups.");
+    // Reject duplicate modifier group IDs and enforce allowed selection counts.
     const groupIds = new Set();
     const clean = groups.map((g) => {
       const gid = text(g.id, "group ID", 80);
@@ -299,6 +320,7 @@ export async function createServer({
         fail(400, "Each group needs 1–20 options.");
       const min = integer(g.min, 0, g.options.length, "minimum");
       const max = integer(g.max, Math.max(1, min), g.options.length, "maximum");
+      // Require unique option identifiers within each modifier group.
       const seen = new Set();
       const options = g.options.map((o) => {
         const oid = text(o.id, "option ID", 80);
@@ -318,6 +340,7 @@ export async function createServer({
         options,
       };
     });
+    // Restrict meal images to supported local identifiers or approved URL formats.
     const image = text(input.image, "image", 1000);
     if (
       !["burger", "chicken", "pizza", "fries", "brownie", "shake"].includes(
@@ -341,21 +364,25 @@ export async function createServer({
   async function priceOrder(lines) {
     if (!Array.isArray(lines) || lines.length < 1 || lines.length > 100)
       fail(400, "Your cart must contain 1–100 items.");
+    // Index the current menu by ID so cart items can be validated efficiently.
     const current = new Map((await menu()).map((item) => [item.id, item]));
     return lines.map((l) => {
       const item = current.get(l.foodId);
       if (!item) fail(409, "An item is no longer available.");
       if (!item.available) fail(409, item.name + " is unavailable.");
+      // Start with the current base price and calculate every selected extra on the server.
       const qty = integer(l.quantity, 1, 99, "quantity");
       const selections = l.selections || {};
       const chosen = [];
       let unitPrice = item.price;
+      // Reject modifier selections for groups that are not part of the chosen meal.
       if (
         Object.keys(selections).some(
           (k) => !item.groups.some((g) => g.id === k),
         )
       )
         fail(400, "Invalid option group.");
+      // Check each group's minimum, maximum and duplicate selection rules.
       for (const g of item.groups) {
         const ids = selections[g.id] || [];
         if (
@@ -365,6 +392,7 @@ export async function createServer({
           ids.length > g.max
         )
           fail(400, "Check options for " + g.name + ".");
+        // Reject unknown options and accumulate the valid extras into the unit price.
         for (const id of ids) {
           const o = g.options.find((x) => x.id === id);
           if (!o) fail(400, "Invalid food option.");
@@ -372,6 +400,7 @@ export async function createServer({
           chosen.push({ group: g.name, name: o.name, price: o.price });
         }
       }
+      // Store a snapshot of the selected item, options and quantity for the receipt.
       return {
         foodId: item.id,
         name: item.name,
@@ -394,6 +423,7 @@ export async function createServer({
     if (!row) fail(404, "Order not found.");
     return parse(row.data);
   }
+  // Return saved order IDs as a set for efficient favourite lookups.
   const favouriteIds = async (userId) =>
     new Set(
       (
@@ -413,6 +443,7 @@ export async function createServer({
           line.name +
             " is no longer available. Please choose another meal from the menu.",
         );
+      // Recover selections from older order snapshots when original IDs are unavailable.
       let selections = line.selections;
       if (!selections) {
         selections = Object.create(null);
@@ -456,6 +487,7 @@ export async function createServer({
     }
     return draft;
   }
+  // Map supported file extensions to their web response content types.
   const mime = {
     ".html": "text/html",
     ".js": "application/javascript",
@@ -468,7 +500,9 @@ export async function createServer({
     ".svg": "image/svg+xml",
     ".ico": "image/x-icon",
   };
+  // Build the order using the current catalogue and authenticated customer.
   async function makeOrder(u, body, requestId) {
+    // Calculate the final total from validated items and the restaurant's current delivery fee.
     const lines = await priceOrder(body.lines),
       subtotal = lines.reduce((s, l) => s + l.total, 0),
       deliveryFee = (await settings()).deliveryFee;
@@ -499,6 +533,7 @@ export async function createServer({
       status: "Pending",
     };
   }
+  // Share the order builder, database and email queue with the Paystack service.
   const payments = createPaymentService({
     db,
     paystack,
@@ -507,6 +542,7 @@ export async function createServer({
     outbox,
   });
   const server = http.createServer(async (req, res) => {
+    // Centralise JSON responses so API errors and successful results use the same format.
     const send = (status, data) => {
       res.writeHead(status, {
         "Content-Type": "application/json",
@@ -518,6 +554,7 @@ export async function createServer({
       const url = new URL(req.url, "http://localhost");
       const p = url.pathname;
       const method = req.method;
+      // Configure allowed browser origins and response security headers.
       const allowed = process.env.ALLOWED_ORIGIN || "*";
       res.setHeader("Access-Control-Allow-Origin", allowed);
       res.setHeader(
@@ -530,6 +567,7 @@ export async function createServer({
       );
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Referrer-Policy", "no-referrer");
+      // Respond to browser preflight requests before routing the API call.
       if (method === "OPTIONS") {
         res.writeHead(204);
         return res.end();
@@ -543,6 +581,7 @@ export async function createServer({
           res.setHeader("Allow", "GET, HEAD");
           return send(405, { error: "Method not allowed." });
         }
+        // Confirm that the approved Android installer exists before starting a download.
         const file = resolve(downloadDir, "feasts-at-k.apk");
         const info = statSync(file, { throwIfNoEntry: false });
         if (!info?.isFile()) {
@@ -556,6 +595,7 @@ export async function createServer({
           "Content-Length": info.size,
           "Cache-Control": "no-cache",
         });
+        // Return only headers for HEAD requests; stream the file for actual downloads.
         if (method === "HEAD") return res.end();
         const stream = createReadStream(file);
         stream.on("error", (error) => res.destroy(error));
@@ -567,9 +607,11 @@ export async function createServer({
         const isAdmin = p === "/admin" || p.startsWith("/admin/");
         const base = resolve(root, isAdmin ? "admin/dist" : "client/dist");
         const relativePath = isAdmin ? p.slice(6) || "/" : p;
+        // Resolve the requested path within the correct static export directory.
         let file = resolve(base, "." + decodeURIComponent(relativePath));
         if (file !== base && !file.startsWith(base + sep))
           fail(403, "Forbidden.");
+        // Fall back to the application entry point for client-side navigation.
         if (!existsSync(file) || !statSync(file).isFile())
           file = resolve(base, "index.html");
         if (!existsSync(file))
@@ -582,6 +624,7 @@ export async function createServer({
       // Paystack signs the exact raw bytes; verify before parsing any webhook.
       if (p === "/api/paystack/webhook" && method === "POST") {
         if (!paystack) fail(503, "Card payments are not configured.");
+        // Read bounded raw webhook bytes before validating the supplied signature.
         let size = 0;
         const chunks = [];
         for await (const chunk of req) {
@@ -592,12 +635,14 @@ export async function createServer({
         const raw = Buffer.concat(chunks);
         if (!paystack.validWebhook(raw, req.headers))
           fail(401, "Invalid webhook signature.");
+        // Parse the event only after signature verification has succeeded.
         let event;
         try {
           event = JSON.parse(raw.toString("utf8"));
         } catch {
           fail(400, "Invalid webhook.");
         }
+        // Process successful charge events by independently verifying the reference.
         if (
           event?.event === "charge.success" &&
           (await payments.has(event.data?.reference))
@@ -622,6 +667,7 @@ export async function createServer({
         });
         return res.end();
       }
+      // Limit and validate incoming JSON bodies before passing them to handlers.
       let body = {};
       if (["POST", "PUT"].includes(method)) {
         let raw = "";
@@ -637,10 +683,12 @@ export async function createServer({
         if (!body || typeof body !== "object" || Array.isArray(body))
           fail(400, "Invalid request.");
       }
+      // Check database connectivity through the health endpoint.
       if (p === "/api/health") {
         await db.get("SELECT 1 AS alive");
         return send(200, { ok: true });
       }
+      // Expose only available meals and public checkout configuration to browsing users.
       if (p === "/api/catalog" && method === "GET")
         return send(200, {
           menu: (await menu()).filter((i) => i.available),
@@ -648,9 +696,11 @@ export async function createServer({
           ...(testPayments ? { cards: testCards } : {}),
           ...(paystack ? { paystack: { mode: paystack.mode } } : {}),
         });
+      // Create a customer and session together for the registration response.
       if (p === "/api/register" && method === "POST")
         return send(201, await session(await createUser(body)));
       if (p === "/api/login" && method === "POST") {
+        // Rate-limit sign-in attempts by both IP address and normalized email.
         const e = email(body.email);
         if (
           (await limited("login-ip:" + req.socket.remoteAddress, 200)) ||
@@ -677,8 +727,10 @@ export async function createServer({
         });
         return send(200, result);
       }
+      // Always return a generic recovery response to avoid account enumeration.
       if (p === "/api/forgot-password" && method === "POST") {
         const e = email(body.email);
+        // Require the mail provider and limit recovery requests by account and IP.
         if (!mailer)
           fail(
             503,
@@ -692,6 +744,7 @@ export async function createServer({
         const accountLimited = await limited("forgot-email:" + e, 3);
         if (!ipLimited && !accountLimited && !retired(e)) {
           const row = await db.get("SELECT id FROM users WHERE email=?", e);
+          // Replace any earlier reset token with a new hashed token that expires in thirty minutes.
           if (row) {
             const raw = randomBytes(32).toString("hex");
             await db.run(
@@ -715,11 +768,13 @@ export async function createServer({
               );
           }
         }
+        // Apply a minimum response delay to make account discovery less predictable.
         await new Promise((resolve) =>
           setTimeout(resolve, Math.max(0, 350 - (Date.now() - started))),
         );
         return send(200, { message: genericReset });
       }
+      // Validate the reset request and reject malformed tokens before accessing the database.
       if (p === "/api/reset-password" && method === "POST") {
         if (await limited("reset-ip:" + req.socket.remoteAddress, 50))
           fail(429, "Too many attempts. Please try again later.");
@@ -731,6 +786,7 @@ export async function createServer({
             400,
             "This reset link is invalid or expired. Request a new one.",
           );
+        // Hash the new password before consuming the recovery token.
         const hashed = passwordHash(body.password);
         await db.transaction(async (tx) => {
           // Atomically consume the token, change the password and invalidate every session.
@@ -755,6 +811,7 @@ export async function createServer({
             hashed,
             reset.user_id,
           );
+          // Invalidate every existing bearer session after the password has changed.
           await tx.run("DELETE FROM sessions WHERE user_id=?", reset.user_id);
           await queueEmail(
             tx,
@@ -765,6 +822,7 @@ export async function createServer({
         outbox.flush();
         return send(200, { ok: true });
       }
+      // Revoke the current session on the server rather than only clearing client storage.
       if (p === "/api/logout" && method === "POST") {
         await auth(req);
         await db.run(
@@ -773,6 +831,7 @@ export async function createServer({
         );
         return send(200, { ok: true });
       }
+      // Return profile details or validate changes for the authenticated account.
       if (p === "/api/profile") {
         const u = await auth(req);
         if (method === "GET") return send(200, u);
@@ -797,6 +856,7 @@ export async function createServer({
           return send(200, { id: u.id, email: u.email, role: u.role, ...next });
         }
       }
+      // Restrict payment initialization, recovery and verification to customer accounts.
       if (p.startsWith("/api/paystack/")) {
         const u = await auth(req);
         if (u.role !== "customer") fail(403, "Customer access required.");
@@ -817,6 +877,7 @@ export async function createServer({
       if (p === "/api/orders") {
         const u = await auth(req);
         if (method === "GET") {
+          // Read only the signed-in user's order history and attach favourite state.
           const saved = await favouriteIds(u.id);
           return send(
             200,
@@ -826,6 +887,7 @@ export async function createServer({
             })),
           );
         }
+        // Reuse an existing order when a checkout retries the same request ID.
         if (method === "POST") {
           if (u.role !== "customer")
             fail(403, "Use a customer account to place an order.");
@@ -844,6 +906,7 @@ export async function createServer({
           } else if (method !== "cash-on-delivery") {
             fail(400, "Choose an available payment method.");
           }
+          // Build a payment snapshot describing cash or the approved sandbox instrument.
           const order = {
             ...(await makeOrder(u, body, requestId)),
             payment: testCard
@@ -863,6 +926,7 @@ export async function createServer({
           const { id, created } = order;
           order.payment.reference = id;
           const inserted = await db.transaction(async (tx) => {
+            // Serialize checkout submission against pending Paystack reservations.
             await lockCustomer(tx, u.id);
             if (
               await tx.get(
@@ -880,6 +944,7 @@ export async function createServer({
                 409,
                 "Resolve your pending card payment before placing another order.",
               );
+            // Insert the order and queue its receipt in the same database transaction.
             const result = await tx.run(
               "INSERT INTO orders (id,user_id,created,data) VALUES (?,?,?,?) ON CONFLICT DO NOTHING",
               id,
@@ -895,6 +960,7 @@ export async function createServer({
               );
             return result;
           });
+          // Recover a previously submitted order if a duplicate request conflicts.
           if (!inserted.changes) {
             const existing = await findOrderByRequest(u.id, requestId);
             if (existing) return send(200, existing);
@@ -904,6 +970,7 @@ export async function createServer({
           return send(201, order);
         }
       }
+      // Keep favourite reads, updates and reorders scoped to the customer's account.
       if (p === "/api/favourites" || p.startsWith("/api/favourites/")) {
         const u = await auth(req);
         if (u.role !== "customer") fail(403, "Customer access required.");
@@ -919,6 +986,7 @@ export async function createServer({
         }
         const match = p.match(/^\/api\/favourites\/([^/]+)(\/reorder)?$/);
         if (match) {
+          // Check ownership before exposing or modifying a saved order.
           const order = await ownOrder(u.id, match[1]);
           if (match[2] && method === "POST") {
             if (!(await favouriteIds(u.id)).has(order.id))
@@ -935,6 +1003,7 @@ export async function createServer({
             );
             return send(200, { favourite: true });
           }
+          // Remove the favourite relationship without deleting the original order.
           if (!match[2] && method === "DELETE") {
             await db.run(
               "DELETE FROM favourites WHERE user_id=? AND order_id=?",
@@ -945,11 +1014,13 @@ export async function createServer({
           }
         }
       }
+      // Every administrative route requires an administrator session.
       if (p.startsWith("/api/admin/")) {
         await auth(req, true);
         if (p === "/api/admin/menu") {
           if (method === "GET") return send(200, await menu());
           if (method === "POST") {
+            // Validate menu creation through the same rules used for edits.
             const item = validateItem(body, randomUUID());
             await db.run(
               "INSERT INTO menu (id,data) VALUES (?,?)",
@@ -961,6 +1032,7 @@ export async function createServer({
         }
         const m = p.match(/^\/api\/admin\/menu\/([^/]+)$/);
         if (m) {
+          // Check the food still exists before updating or deleting it.
           if (!(await db.get("SELECT 1 FROM menu WHERE id=?", m[1])))
             fail(404, "Food item not found.");
           if (method === "PUT") {
@@ -977,10 +1049,12 @@ export async function createServer({
             return send(200, { ok: true });
           }
         }
+        // Filter administrative order history according to the active payment environment.
         if (p === "/api/admin/orders" && method === "GET")
           return send(200, (await orders()).filter(visibleOrder));
         const o = p.match(/^\/api\/admin\/orders\/([^/]+)(\/payment)?$/);
         if (o && method === "PUT") {
+          // Lock the order record before updating delivery or payment state.
           const order = await db.transaction(async (tx) => {
             const row = await tx.get(
               "SELECT data FROM orders WHERE id=?" +
@@ -990,6 +1064,7 @@ export async function createServer({
             if (!row || !visibleOrder(parse(row.data)))
               fail(404, "Order not found.");
             const order = parse(row.data);
+            // Only confirm cash collection for a delivered cash-on-delivery order.
             if (o[2]) {
               if (
                 body.paid !== true ||
@@ -1003,6 +1078,7 @@ export async function createServer({
               order.payment.status = "Paid";
               order.payment.paidAt ||= new Date().toISOString();
             } else {
+              // Prevent status transitions that would invalidate recorded payment or delivery history.
               if (!statuses.includes(body.status)) fail(400, "Invalid status.");
               if (
                 order.payment.mode === "cash-on-delivery" &&
@@ -1032,6 +1108,7 @@ export async function createServer({
               order.status = body.status;
             }
             await tx.run(
+              // Persist the updated snapshot once all administrative rules pass.
               "UPDATE orders SET data=? WHERE id=?",
               JSON.stringify(order),
               o[1],
@@ -1040,6 +1117,7 @@ export async function createServer({
           });
           return send(200, order);
         }
+        // Validate restaurant contact details and delivery pricing before saving settings.
         if (p === "/api/admin/restaurant" && method === "PUT") {
           const next = {
             name: text(body.name, "restaurant name", 100),
@@ -1060,12 +1138,14 @@ export async function createServer({
       }
       return send(404, { error: "Not found." });
     } catch (e) {
+      // Return safe API messages without exposing unexpected server internals.
       if (!e.status) console.error(e);
       return send(e.status || 500, {
         error: e.status ? e.message : "Something went wrong. Please try again.",
       });
     }
   });
+  // Stop the email worker before closing the database connection.
   server.on("close", () =>
     outbox
       .stop()
@@ -1078,6 +1158,7 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
+  // Start listening only when this module is executed directly.
   const port = Number(process.env.PORT || 3000);
   const server = await createServer();
   server.listen(port, "0.0.0.0", () =>

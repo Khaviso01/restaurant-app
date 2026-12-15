@@ -20,6 +20,7 @@ export function Field({
       {secureTextEntry ? (
         <View
           style={[
+            // Reuse the input border and surface for the password toggle row.
             s.input,
             {
               flexDirection: "row",

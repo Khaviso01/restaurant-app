@@ -12,6 +12,7 @@ export function Field({
   secureTextEntry,
   ...props
 }: TextInputProps & { label: string }) {
+  // Track password visibility locally so toggling never changes the form value.
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
@@ -20,6 +21,7 @@ export function Field({
       {secureTextEntry ? (
         <View
           style={[
+            // Reuse the input border and surface for the password toggle row.
             s.input,
             {
               flexDirection: "row",

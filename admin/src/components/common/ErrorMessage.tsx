@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Render error message with typed properties.
+// Display a readable error without replacing the surrounding form or screen.
 export function ErrorBox({ message }: { message: string }) {
   return message ? (
     <View

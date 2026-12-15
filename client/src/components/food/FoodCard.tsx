@@ -20,9 +20,12 @@ export function FoodCard({
   onPress: () => void;
   onAdd: () => void;
 }) {
+  // Adjust text and controls to fit smaller grid columns.
   const compact = width < 200;
   const titleLines = width >= 250 ? 1 : 2;
+  // Keep the photo square regardless of the original asset dimensions.
   const photoSize = Math.max(1, width - 16);
+  // Display the price of the default valid meal configuration.
   const price = unitPrice(food, defaultSelections(food));
   return (
     <View

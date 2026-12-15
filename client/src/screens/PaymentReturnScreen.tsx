@@ -31,6 +31,7 @@ export function PaymentReturn({
   done: (order: Order) => void;
 }) {
   const params = useLocalSearchParams<{ reference?: string }>();
+  // Accept a single reference from the route, not a browser-reported payment result.
   const reference =
     typeof params.reference === "string" ? params.reference : "";
   const notify = useToast();
@@ -39,11 +40,13 @@ export function PaymentReturn({
   const [error, setError] = useState("");
   const inFlight = useRef(false);
 
+  // Request server verification once at a time for the signed-in customer.
   const check = async () => {
     if (!user || !reference || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError("");
+    // Release the verification screen if the backend takes too long to respond.
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 25000);
     try {
@@ -55,8 +58,10 @@ export function PaymentReturn({
         controller.signal,
       );
       setAttempt(result);
+      // Forget a failed payment reference without removing cart items.
       if (result.status === "failed")
         await resolvePayment(user.id, reference, false).catch(() => {});
+      // Resolve only the matching cart snapshot when the server returns a paid order.
       if (result.status === "successful" && result.order) {
         await resolvePayment(user.id, reference, true).catch(() => {});
         notify("Payment verified. Your order is confirmed.");
@@ -70,10 +75,12 @@ export function PaymentReturn({
       setBusy(false);
     }
   };
+  // Check the remembered payment as soon as the return route becomes active.
   useEffect(() => {
     check();
   }, [reference, token]);
 
+  // Resume the same hosted checkout when an existing payment has not completed.
   const resume = async () => {
     if (!attempt?.authorizationUrl) return;
     try {

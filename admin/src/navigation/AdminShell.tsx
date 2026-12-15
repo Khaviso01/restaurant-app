@@ -29,7 +29,7 @@ import { color } from "../theme/tokens";
 import { Catalog, Food, Order, User } from "../types/models";
 import { errorText } from "../utils/errors";
 
-// Render admin shell with typed properties.
+// Coordinate staff authentication, dashboard data and protected administrative screens.
 export type Props = {
   catalog: Catalog;
   user: User | null;
@@ -50,6 +50,7 @@ export function Admin({
   refresh,
 }: Props) {
   const { wide } = useLayout();
+  // Retain the active staff section, menu editor and loaded dashboard records.
   const [page, setPage] = useState("Overview"),
     [open, setOpen] = useState(false),
     [foods, setFoods] = useState<Food[]>([]),
@@ -59,12 +60,15 @@ export function Admin({
     [editing, setEditing] = useState<Food | null | undefined>(undefined),
     [confirmLogout, setConfirmLogout] = useState(false);
   const notify = useToast();
+  // Avoid loading protected data unless the restored account has the administrator role.
   const authorized = user?.role === "admin";
+  // Load administration data only for an authenticated staff account.
   const load = async () => {
     if (!authorized) return;
     setLoading(true);
     setError("");
     try {
+      // Fetch menu items and order history together to populate the workspace.
       const { menu, orders: history } = await getDashboard(token);
       setFoods(menu);
       setOrders(history);
@@ -75,6 +79,7 @@ export function Admin({
       setLoading(false);
     }
   };
+  // Reload the dashboard whenever the authenticated session changes.
   useEffect(() => {
     load();
   }, [token, authorized]);
@@ -84,6 +89,7 @@ export function Admin({
     if (!authorized || (page !== "Overview" && page !== "Analytics")) return;
     let active = true;
     let requesting = false;
+    // Prevent overlapping background requests if an order refresh is slow.
     const update = async () => {
       if (requesting) return;
       requesting = true;
@@ -97,17 +103,20 @@ export function Admin({
       }
     };
     update();
+    // Stop polling when staff leave the overview or analytics screen.
     const timer = setInterval(update, 10000);
     return () => {
       active = false;
       clearInterval(timer);
     };
   }, [authorized, token, page]);
+  // Reset editor and mobile navigation state when switching sections.
   const navigate = (p: string) => {
     setPage(p);
     setEditing(undefined);
     setOpen(false);
   };
+  // Render the sign-in screen rather than exposing administrative content to visitors.
   if (!authorized)
     return (
       <ScrollView style={s.page} contentContainerStyle={{ flexGrow: 1 }}>
@@ -173,6 +182,7 @@ export function Admin({
                 item={editing}
                 cancel={() => setEditing(undefined)}
                 save={async (item) => {
+                  // Save the current item and reload both the staff menu and public catalogue.
                   await saveFood(token, item, editing?.id);
                   setEditing(undefined);
                   await Promise.all([load(), refresh()]);
@@ -185,6 +195,7 @@ export function Admin({
                 edit={setEditing}
                 remove={async (id) => {
                   try {
+                    // Delete the item on the server before refreshing the visible data.
                     await deleteFood(token, id);
                     await Promise.all([load(), refresh()]);
                     notify("Food item deleted.");
@@ -202,6 +213,7 @@ export function Admin({
             orders={orders}
             markPaid={async (id) => {
               try {
+                // Record cash only through the dedicated server endpoint.
                 const changed = await confirmPayment(token, id);
                 setOrders((old) => old.map((o) => (o.id === id ? changed : o)));
                 notify("Cash payment recorded.");
@@ -212,6 +224,7 @@ export function Admin({
             }}
             update={async (id, status) => {
               try {
+                // Update the affected order using the validated response instead of an optimistic status.
                 const changed = await updateOrder(token, id, status);
                 setOrders((old) => old.map((o) => (o.id === id ? changed : o)));
                 notify("Order status updated.");
@@ -227,6 +240,7 @@ export function Admin({
             key={JSON.stringify(catalog.restaurant)}
             restaurant={catalog.restaurant}
             save={async (info) => {
+              // Refresh the shared restaurant settings after the server accepts the edit.
               await saveRestaurant(token, info);
               await refresh();
               notify("Restaurant information updated.");
@@ -246,6 +260,7 @@ export function Admin({
         onCancel={() => setConfirmLogout(false)}
         onConfirm={() => {
           setConfirmLogout(false);
+          // Reset the staff workspace before ending the admin session.
           setPage("Overview");
           setOpen(false);
           logout();

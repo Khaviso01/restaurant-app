@@ -2,7 +2,7 @@ import React from "react";
 import { View, ViewStyle } from "react-native";
 import { s } from "../../theme/styles";
 
-// Render card with typed properties.
+// Shared card container keeps spacing and rounded surfaces consistent.
 export function CardBox({
   children,
   style,

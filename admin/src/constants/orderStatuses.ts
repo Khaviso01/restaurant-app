@@ -1,4 +1,4 @@
-// Shared order statuses logic.
+// Available fulfilment statuses used in the admin order filters and controls.
 export const states = [
   "Pending",
   "Preparing",

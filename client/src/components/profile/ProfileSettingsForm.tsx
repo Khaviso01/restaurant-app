@@ -38,14 +38,17 @@ export function ProfileSettingsForm({
   onBusyChange: (busy: boolean) => void;
   wide: boolean;
 }) {
+  // Start a separate form draft so unsaved edits do not change the account details.
   const [form, setForm] = useState(() => profileValues(user));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const notify = useToast();
   const saved = profileValues(user);
+  // Track only the editable fields in the active section, excluding the login email.
   const fields: Array<keyof typeof saved> =
     section === "personal" ? ["name", "surname", "phone"] : ["address"];
+  // Enable saving only when the active section differs from its stored values.
   const dirty = fields.some((key) => saved[key] !== form[key]);
   const set = (key: keyof typeof form, value: string) => {
     if (!inFlight.current) setForm((old) => ({ ...old, [key]: value }));
@@ -64,6 +67,7 @@ export function ProfileSettingsForm({
       fields.forEach((key) => {
         payload[key] = form[key];
       });
+      // Replace the displayed profile with the validated response from the server.
       const updated = await api<User>("/profile", token, "PUT", payload);
       onUser(updated);
       setForm(profileValues(updated));
@@ -73,6 +77,7 @@ export function ProfileSettingsForm({
       setError(message(e));
       notify(message(e), "error");
     } finally {
+      // Unlock the form and account navigation after the request finishes.
       inFlight.current = false;
       setBusy(false);
       onBusyChange(false);

@@ -1,3 +1,4 @@
+// Confirm the dashboard combines delivered order revenue across payment methods.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calculateAnalytics } from "../admin/src/utils/analytics.ts";
@@ -14,6 +15,7 @@ const order = (status, total, mode, created = now, deliveredAt) => ({
 });
 
 test("all delivered order values share one revenue total and chart", () => {
+  // Mix payment modes and order statuses to exercise the combined revenue logic.
   const orders = [
     order("Delivered", 11400, "paystack-test", older, now),
     order("Delivered", 20300, "cash-on-delivery", yesterday, now),
@@ -24,6 +26,7 @@ test("all delivered order values share one revenue total and chart", () => {
     order("Out for delivery", 5000, "cash-on-delivery"),
     order("Cancelled", 8000, "cash-on-delivery"),
   ];
+  // Check the delivered total and chart independently of the payment method.
   const result = calculateAnalytics(orders);
   assert.equal(result.delivered.length, 4);
   assert.equal(result.revenue, 48700);

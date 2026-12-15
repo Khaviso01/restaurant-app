@@ -21,7 +21,7 @@ import { uid } from "../utils/id";
 import { money, unitPrice } from "../utils/pricing";
 import { defaultSelections } from "../utils/selections";
 
-// Render food details screen with typed properties.
+// Configure meal options and quantities before adding or updating a cart line.
 export function FoodDetails({
   food,
   line,
@@ -34,10 +34,12 @@ export function FoodDetails({
   const dispatch = useDispatch();
   const notify = useToast();
   const { wide } = useLayout();
+  // Restore the cart line's selected options when editing; otherwise choose required defaults.
   const [selections, setSelections] = useState<Selections>(() =>
     defaultSelections(food, line?.selections),
   );
   const [qty, setQty] = useState(line?.quantity || 1);
+  // Require every modifier group to satisfy its minimum and maximum before saving.
   const isValid =
     food.available &&
     food.groups.every(
@@ -48,6 +50,7 @@ export function FoodDetails({
   // Enforce option selection limits before adding or updating a meal.
   const toggle = (groupId: string, id: string, max: number) => {
     setSelections((old) => {
+      // Use the latest group selection when applying a toggle.
       const current = old[groupId] || [];
       return {
         ...old,
@@ -61,7 +64,9 @@ export function FoodDetails({
       };
     });
   };
+  // Keep each configured meal separate when saving it to the cart.
   const save = () => {
+    // Reuse the original line ID when editing and generate a new ID for a new meal.
     const next = { id: line?.id || uid(), food, selections, quantity: qty };
     dispatch(line ? cartActions.update(next) : cartActions.add(next));
     notify(line ? "Cart updated." : "Added to your cart.");

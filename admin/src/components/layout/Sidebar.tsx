@@ -15,7 +15,7 @@ import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 import { Logo } from "./Logo";
 
-// Render sidebar with typed properties.
+// Responsive staff navigation keeps the active administrative section visible.
 export const tabs = [
   { id: "Overview", Icon: LayoutDashboard },
   { id: "Orders", Icon: ShoppingBag },

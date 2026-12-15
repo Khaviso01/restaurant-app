@@ -50,7 +50,9 @@ export function OrderSkeleton({
   label: string;
   compact?: boolean;
 }) {
+  // Keep one animated opacity value across loading renders.
   const opacity = useRef(new Animated.Value(0.55)).current;
+  // Loop the placeholder fade animation until the skeleton unmounts.
   useEffect(() => {
     const pulse = Animated.loop(
       Animated.sequence([

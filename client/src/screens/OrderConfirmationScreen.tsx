@@ -20,6 +20,7 @@ export function OrderConfirmation({
   go: Navigate;
   menu: () => void;
 }) {
+  // Derive receipt spacing and content width from the current screen size.
   const { wide, width } = useLayout();
   return (
     <View

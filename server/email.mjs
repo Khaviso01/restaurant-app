@@ -1,13 +1,16 @@
 // Send transactional email over HTTPS; secrets never reach the Expo bundles.
 export function createMailer() {
+  // Read email credentials only from the server environment.
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from) return null;
+  // Resolve the public address used for account recovery and receipt links.
   const url = new URL(
     process.env.APP_PUBLIC_URL ||
       process.env.RENDER_EXTERNAL_URL ||
       "http://localhost:3000",
   );
+  // Reject an invalid application URL before enabling email delivery.
   if (
     url.protocol !== "https:" &&
     !["localhost", "127.0.0.1"].includes(url.hostname)
@@ -16,6 +19,7 @@ export function createMailer() {
   return {
     publicUrl: url.origin,
     async send(message, id) {
+      // Send the message with a stable idempotency key so retries cannot duplicate it.
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -26,11 +30,13 @@ export function createMailer() {
         body: JSON.stringify({ from, ...message }),
         signal: AbortSignal.timeout(10000),
       });
+      // Treat a provider rejection as a delivery failure for the outbox to retry.
       if (!response.ok)
         throw new Error("Transactional email provider rejected the request.");
     },
   };
 }
+// Escape dynamic text before inserting customer or restaurant values into HTML.
 const escape = (value) =>
   String(value).replace(
     /[&<>"']/g,
@@ -40,6 +46,7 @@ const escape = (value) =>
       ],
   );
 const money = (cents) => "R" + (cents / 100).toFixed(2);
+// Generate both plain-text and HTML versions for different email clients.
 function message(to, subject, paragraphs, link) {
   const text = [
     "Feasts at K",
@@ -69,6 +76,7 @@ function message(to, subject, paragraphs, link) {
     '<p style="color:#777;font-size:12px">Feasts at K · Account &amp; order notifications</p></main></div>';
   return { to: [to], subject, text, html };
 }
+// Create a password reset message containing the one-time recovery link.
 export function resetMessage(email, url) {
   return message(
     email,
@@ -81,12 +89,14 @@ export function resetMessage(email, url) {
     { label: "Reset password", url },
   );
 }
+// Notify the account owner after a password change.
 export function changedMessage(email) {
   return message(email, "Your password was changed", [
     "Your Feasts at K password has been reset successfully. Previous sessions have been signed out.",
     "If you did not make this change, reset your password immediately and contact the restaurant.",
   ]);
 }
+// Build the receipt from the saved order snapshot rather than current menu prices.
 export function orderMessage(order, publicUrl) {
   const reference = order.id.slice(0, 8).toUpperCase();
   const test = ["test-card", "paystack-test"].includes(order.payment.mode);
@@ -147,12 +157,15 @@ export async function queueEmail(tx, id, message) {
     Date.now(),
   );
 }
+// Process queued messages separately from the HTTP request.
 export function startOutbox(db, mailer) {
   let working;
   let stopped = false;
   const flush = () => {
+    // Avoid overlapping outbox workers and stop cleanly during shutdown.
     if (stopped || !mailer || working) return working;
     working = (async () => {
+      // Limit each flush to a small batch so the worker does not monopolize the database.
       for (let i = 0; i < 20; i++) {
         const now = Date.now();
         const row = await db.get(
@@ -161,6 +174,7 @@ export function startOutbox(db, mailer) {
           now,
         );
         if (!row) break;
+        // Claim the message atomically before attempting delivery.
         const claim = await db.get(
           "UPDATE email_outbox SET claimed_until=? WHERE id=? AND sent_at IS NULL AND claimed_until<=? RETURNING message,attempts",
           now + 60000,
@@ -168,6 +182,7 @@ export function startOutbox(db, mailer) {
           now,
         );
         if (!claim) continue;
+        // Mark the message delivered only after the provider accepts it.
         try {
           await mailer.send(JSON.parse(claim.message), row.id);
           await db.run(
@@ -195,6 +210,7 @@ export function startOutbox(db, mailer) {
       });
     return working;
   };
+  // Periodically retry queued messages and expose controls for immediate flushing.
   const timer = setInterval(flush, 30000);
   timer.unref();
   flush();

@@ -21,12 +21,15 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
     message: string;
     kind: ToastKind;
   } | null>(null);
+  // Store the active dismissal timer without triggering a render.
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Cancel the scheduled timeout when the toast is dismissed manually.
   const dismiss = useCallback(() => {
     if (timeout.current) clearTimeout(timeout.current);
     timeout.current = null;
     setToast(null);
   }, []);
+  // Replace the visible message and restart its display duration for a new action.
   const notify: Notify = useCallback(
     (message, kind = "success") => {
       if (timeout.current) clearTimeout(timeout.current);
@@ -35,6 +38,7 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
     },
     [dismiss],
   );
+  // Clear the timeout on unmount to avoid a stale update.
   useEffect(
     () => () => {
       if (timeout.current) clearTimeout(timeout.current);
@@ -99,6 +103,7 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
   );
 }
 
+// Expose the notification function to any screen inside the shared provider.
 export function useToast() {
   return useContext(ToastContext);
 }

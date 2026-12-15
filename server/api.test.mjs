@@ -28,6 +28,7 @@ async function exerciseWorkflow(options) {
     return { status: r.status, data: await r.json() };
   };
   try {
+    // Check that guests can browse the menu but cannot place orders.
     const catalog = (await call("/catalog")).data;
     assert.equal(catalog.menu.length, 8);
     assert.equal((await call("/orders", "POST", {})).status, 401);
@@ -39,6 +40,7 @@ async function exerciseWorkflow(options) {
       phone: "0711234567",
       address: "Demo Street",
     };
+    // Verify registration returns a customer session and rejects duplicate emails.
     const registered = await call("/register", "POST", registration);
     assert.equal(registered.status, 201);
     assert.equal((await call("/register", "POST", registration)).status, 409);
@@ -73,6 +75,7 @@ async function exerciseWorkflow(options) {
       (await call("/profile", "GET", undefined, token)).data.email,
       originalEmail,
     );
+    // Send an invalid modifier selection to confirm server-side validation.
     const invalid = await call(
       "/orders",
       "POST",
@@ -85,6 +88,7 @@ async function exerciseWorkflow(options) {
       token,
     );
     assert.equal(invalid.status, 400);
+    // Construct a customized basket with a different delivery address.
     const payload = {
       requestId: "order-1",
       paymentMethod: "cash-on-delivery",
@@ -123,6 +127,7 @@ async function exerciseWorkflow(options) {
       (await call("/orders", "POST", payload, token)).data.id,
       placed.data.id,
     );
+    // Confirm that the duplicate checkout has produced only one history entry.
     const history = await call("/orders", "GET", undefined, token);
     assert.equal(history.data.length, 1);
     const admin = await call("/login", "POST", {
@@ -181,6 +186,7 @@ async function exerciseWorkflow(options) {
       (await call("/orders", "GET", undefined, token)).data[0].favourite,
       true,
     );
+    // Check that a saved order can be restored with its exact choices and quantities.
     const draft = await call(savedPath + "/reorder", "POST", undefined, token);
     assert.equal(draft.status, 200);
     assert.equal(draft.data[0].food.id, "burger");
@@ -318,9 +324,11 @@ test(
     skip: !process.env.TEST_DATABASE_URL,
   },
   async () => {
+    // Run this integration path only against an explicitly supplied disposable database.
     const databaseUrl = process.env.TEST_DATABASE_URL;
     const db = await openDatabase({ databaseUrl });
     try {
+      // Initialize the schema and confirm the test data tables are empty.
       await ensureSchema(db);
       for (const table of [
         "users",
@@ -338,6 +346,7 @@ test(
     } finally {
       await db.close();
     }
+    // Run the same customer and administrator checks used for local SQLite.
     await exerciseWorkflow({ databaseUrl });
     // Reopening the app must retain registrations and order history.
     const restarted = await createServer({
@@ -363,6 +372,7 @@ test(
       assert.equal(response.status, 200);
       const { token, user } = await response.json();
       assert.equal(user.name, "Updated");
+      // Verify persisted profile and favourite order details after reconnecting.
       const favourites = await fetch(base + "/favourites", {
         headers: { Authorization: "Bearer " + token },
       });

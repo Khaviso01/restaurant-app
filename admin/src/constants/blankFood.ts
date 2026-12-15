@@ -1,6 +1,6 @@
 import { Food } from "../types/models";
 
-// Shared blank food logic.
+// Default values for creating a new menu item before the administrator edits it.
 export const blankFood: Food = {
   id: "",
   name: "",

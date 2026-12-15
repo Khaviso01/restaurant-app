@@ -63,6 +63,7 @@ export function ModifierGroupEditor({
               groupChange(g.id, {
                 ...g,
                 options: g.options.map((x) =>
+                  // Identify the option being renamed without modifying its price.
                   x.id === o.id ? { ...x, name } : x,
                 ),
               })
@@ -77,6 +78,7 @@ export function ModifierGroupEditor({
                 ...g,
                 options: g.options.map((x) =>
                   x.id === o.id
+                    // Convert the extra price from rand into integer cents.
                     ? { ...x, price: Math.round((Number(v) || 0) * 100) }
                     : x,
                 ),
@@ -88,6 +90,7 @@ export function ModifierGroupEditor({
             onPress={() =>
               groupChange(g.id, {
                 ...g,
+                // Remove only the selected option from this modifier group.
                 options: g.options.filter((x) => x.id !== o.id),
               })
             }
@@ -100,6 +103,7 @@ export function ModifierGroupEditor({
           groupChange(g.id, {
             ...g,
             options: [
+              // Keep existing options and add a unique ID for the new option.
               ...g.options,
               { id: uid(), name: "New option", price: 0 },
             ],

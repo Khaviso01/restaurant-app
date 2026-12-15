@@ -7,7 +7,7 @@ import {
   Sandwich,
 } from "lucide-react-native";
 
-// Shared categories logic.
+// Map menu category names to the icons displayed in the category shortcuts.
 export const categoryIcons: Record<string, typeof Sandwich> = {
   Burgers: Sandwich,
   Grills: Drumstick,

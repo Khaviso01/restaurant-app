@@ -10,6 +10,7 @@ export function useSession() {
   const [token, setToken] = useState("");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  // Keep this account role's saved session separate from the other application.
   const sessionKey = "feasts.admin.session";
 
   // Refresh the shared catalogue after reconnecting or returning to the app.
@@ -22,8 +23,10 @@ export function useSession() {
   const init = async () => {
     try {
       await refresh();
+      // Check the saved bearer token against the server before restoring the user.
       const saved = await AsyncStorage.getItem(sessionKey);
       if (saved) {
+        // Discard invalid or unauthorized saved sessions instead of trusting local storage.
         try {
           const profile = await api<User>("/profile", saved);
           if (profile.role !== "admin")
@@ -34,11 +37,13 @@ export function useSession() {
           await AsyncStorage.removeItem(sessionKey);
         }
       }
+      // Mark startup complete after catalogue and session restoration finish.
       setReady(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to connect.");
     }
   };
+  // Initialize the catalogue and session when the application mounts.
   useEffect(() => {
     init();
   }, []);
@@ -50,6 +55,7 @@ export function useSession() {
     setUser(profile);
     AsyncStorage.setItem(sessionKey, value).catch(() => {});
   };
+  // Revoke the server session and remove the local credentials on sign-out.
   const logout = () => {
     if (token) api("/logout", token, "POST").catch(() => {});
     AsyncStorage.removeItem(sessionKey).catch(() => {});

@@ -8,10 +8,12 @@ export function defaultSelections(
 ): Selections {
   return Object.fromEntries(
     food.groups.map((group) => {
+      // Remove obsolete or duplicated options from the previous selection.
       const valid = [...new Set(existing?.[group.id] || [])]
         .filter((id) => group.options.some((option) => option.id === id))
         .slice(0, group.max);
       if (valid.length >= group.min) return [group.id, valid];
+      // Fill missing required slots using the lowest-priced available options.
       const required = [...group.options]
         .sort((a, b) => a.price - b.price)
         .slice(0, group.min)
@@ -23,6 +25,7 @@ export function defaultSelections(
 
 // Match selections regardless of the order in which the customer chose options.
 export function sameSelections(a: Selections, b: Selections) {
+  // Compare the union of groups, including groups that are absent from one selection.
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every((id) => {
     const left = a[id] || [];

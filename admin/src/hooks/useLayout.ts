@@ -1,6 +1,6 @@
 import { useWindowDimensions } from "react-native";
 
-// Shared use layout logic.
+// Derive desktop, tablet and grid layout breakpoints from the current viewport.
 export function useLayout() {
   const { width } = useWindowDimensions();
   return {

@@ -5,7 +5,7 @@ import { money } from "../../utils/pricing";
 import { CardBox } from "../common/Card";
 import { T } from "../common/Typography";
 
-// Render order summary with typed properties.
+// Summarise the cart subtotal, delivery fee and total using amounts in cents.
 export function Summary({
   subtotal,
   fee,

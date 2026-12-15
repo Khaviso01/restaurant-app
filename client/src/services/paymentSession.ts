@@ -3,6 +3,7 @@ import { store } from "../store";
 import { cartActions } from "../store/slices/cartSlice";
 import { CartLine } from "../types/models";
 
+// Namespace each remembered checkout by customer ID to avoid cross-account recovery.
 const key = (userId: string) => "feasts.paystack." + userId;
 type PendingCheckout = { reference: string; lines: CartLine[] };
 
@@ -11,12 +12,14 @@ export async function rememberedPayment(
   userId: string,
 ): Promise<PendingCheckout | null> {
   try {
+    // Read the saved checkout defensively in case local storage is unavailable.
     const saved = await AsyncStorage.getItem(key(userId));
     return saved ? JSON.parse(saved) : null;
   } catch {
     return null;
   }
 }
+// Save both the gateway reference and the exact cart snapshot before redirecting.
 export async function rememberPayment(
   userId: string,
   reference: string,
@@ -30,14 +33,18 @@ export async function resolvePayment(
   reference: string,
   paid: boolean,
 ) {
+  // Ignore unrelated or repeated callbacks once their remembered checkout is gone.
   const saved = await rememberedPayment(userId);
   if (!saved || saved.reference !== reference) return;
   await AsyncStorage.removeItem(key(userId));
+  // Leave the basket intact when verification confirms an unsuccessful payment.
   if (paid) {
     const current = store.getState().cart;
+    // Index the original lines by ID and full serialized contents.
     const purchased = new Map(
       saved.lines.map((line) => [line.id, JSON.stringify(line)]),
     );
+    // Remove only lines that still match the purchased snapshot.
     store.dispatch(
       cartActions.restore(
         current.filter(

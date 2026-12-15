@@ -4,7 +4,7 @@ import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Render choice with typed properties.
+// Selectable option with accessible checked state and an optional price or detail.
 export function Choice({
   label,
   detail,

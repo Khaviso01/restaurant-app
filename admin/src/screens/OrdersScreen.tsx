@@ -11,7 +11,7 @@ import { states } from "../constants/orderStatuses";
 import { s } from "../theme/styles";
 import { Order } from "../types/models";
 
-// Render orders screen with typed properties.
+// Filter incoming orders and expose fulfilment and payment management actions.
 export function OrderManager({
   orders,
   update,
@@ -24,7 +24,9 @@ export function OrderManager({
   const [filter, setFilter] = useState("All"),
     [search, setSearch] = useState(""),
     [busy, setBusy] = useState("");
+  // Remember which delivered order awaits staff confirmation of cash collection.
   const [paymentOrder, setPaymentOrder] = useState<Order | null>(null);
+  // Combine fulfilment status and search filters without changing order history.
   const list = orders.filter(
     (o) =>
       (filter === "All" || filter === o.status) &&

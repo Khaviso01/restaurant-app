@@ -2,7 +2,7 @@ import { Image } from "react-native";
 import { color } from "../../theme/tokens";
 import { picture } from "../../utils/foodImages";
 
-// Render food image with typed properties.
+// Display a menu image using the shared asset lookup and a consistent frame.
 export function ImageFood({ food, style }: { food: string; style?: any }) {
   return (
     <Image

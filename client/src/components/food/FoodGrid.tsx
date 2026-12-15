@@ -15,9 +15,12 @@ export function FoodGrid({
 }) {
   const { width, columns } = useLayout();
   const quickAdd = useQuickAdd();
+  // Store the measured container width when layout becomes available.
   const [measured, setMeasured] = useState(0);
   const gap = 12;
+  // Use the viewport estimate until the real grid measurement is reported.
   const available = measured || Math.min(width - 48, 1200);
+  // Subtract gaps from the available width before sizing the responsive columns.
   const cardWidth = Math.max(
     1,
     Math.floor((available - gap * (columns - 1)) / columns),

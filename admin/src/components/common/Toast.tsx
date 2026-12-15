@@ -21,12 +21,15 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
     message: string;
     kind: ToastKind;
   } | null>(null);
+  // Store the scheduled dismissal without re-rendering the toast.
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Cancel the timer before removing the existing toast.
   const dismiss = useCallback(() => {
     if (timeout.current) clearTimeout(timeout.current);
     timeout.current = null;
     setToast(null);
   }, []);
+  // Replace rather than stack notifications when an action completes.
   const notify: Notify = useCallback(
     (message, kind = "success") => {
       if (timeout.current) clearTimeout(timeout.current);
@@ -35,6 +38,7 @@ export function ToastProvider({ children }: React.PropsWithChildren) {
     },
     [dismiss],
   );
+  // Clear pending timers when the provider unmounts.
   useEffect(
     () => () => {
       if (timeout.current) clearTimeout(timeout.current);

@@ -16,7 +16,7 @@ import { Food, Group } from "../types/models";
 import { errorText } from "../utils/errors";
 import { uid } from "../utils/id";
 
-// Render food editor screen with typed properties.
+// Create or update menu items, including prices, availability and customisation groups.
 export function FoodEditor({
   item,
   cancel,
@@ -27,17 +27,21 @@ export function FoodEditor({
   save: (item: Food) => Promise<void>;
 }) {
   const notify = useToast();
+  // Initialize the editor from the selected item or a blank menu entry.
   const [form, setForm] = useState<Food>(item || blankFood),
     [price, setPrice] = useState(item ? String(item.price / 100) : ""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  // Use typed field updates so price, availability and modifiers retain their expected types.
   const set = <K extends keyof Food>(key: K, value: Food[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
+  // Replace only the edited modifier group by its stable identifier.
   const groupChange = (id: string, next: Group) =>
     set(
       "groups",
       form.groups.map((g) => (g.id === id ? next : g)),
     );
+  // Create a new independently identified modifier group with initial selection limits.
   const addGroup = () =>
     set("groups", [
       ...form.groups,
@@ -49,10 +53,12 @@ export function FoodEditor({
         options: [{ id: uid(), name: "New option", price: 0 }],
       },
     ]);
+  // Send the edited menu item through the service layer and report validation errors.
   const submit = async () => {
     setBusy(true);
     setError("");
     try {
+      // Reject non-numeric prices and convert rand values to integer cents for storage.
       if (!price.trim() || !Number.isFinite(Number(price)))
         throw new Error("Enter a valid price.");
       await save({ ...form, price: Math.round(Number(price) * 100) });

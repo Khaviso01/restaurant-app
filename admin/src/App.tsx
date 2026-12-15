@@ -19,12 +19,14 @@ import { color } from "./theme/tokens";
 // Dedicated administrator entry point: customer screens are never bundled here.
 function Workspace() {
   const session = useSession();
+  // Load the Geist font family before rendering the dashboard typography.
   const [loaded, fontError] = useFonts({
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
     Geist_700Bold,
   });
+  // Display startup recovery until the shared catalogue and session are available.
   if (!session.ready || !session.catalog || (!loaded && !fontError)) {
     return (
       <View

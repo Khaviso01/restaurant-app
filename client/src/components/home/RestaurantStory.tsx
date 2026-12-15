@@ -11,8 +11,10 @@ export function RestaurantStory({ menu }: { menu: () => void }) {
   const { wide, width } = useLayout();
   const gap = wide ? 40 : 24;
 
+  // Calculate a bounded image size from the responsive content column.
   const availableWidth = Math.max(1, Math.min(width - 48, 1200));
   const imageWidth = wide ? (availableWidth - gap) / 2 : availableWidth;
+  // Cap the image height so a large asset cannot stretch the entire section.
   const imageHeight = Math.min(460, Math.round(imageWidth * 0.8));
 
   return (

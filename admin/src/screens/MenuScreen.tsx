@@ -14,7 +14,7 @@ import { color } from "../theme/tokens";
 import { Food } from "../types/models";
 import { money } from "../utils/pricing";
 
-// Render menu screen with typed properties.
+// Manage the restaurant menu with searchable items and edit or delete actions.
 export function MenuManager({
   foods,
   edit,
@@ -27,6 +27,7 @@ export function MenuManager({
   const [search, setSearch] = useState(""),
     [confirm, setConfirm] = useState<string | null>(null),
     [busy, setBusy] = useState(false);
+  // Filter available management records by the entered search text.
   const list = foods.filter((f) =>
     (f.name + " " + f.category).toLowerCase().includes(search.toLowerCase()),
   );

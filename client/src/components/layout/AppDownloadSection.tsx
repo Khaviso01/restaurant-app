@@ -11,6 +11,7 @@ import { T } from "../common/Typography";
 
 // A branded phone preview uses a real screen capture of the Feasts at K menu.
 function PhonePreview({ wide }: { wide: boolean }) {
+  // Scale the screenshot and phone dimensions together for small and large screens.
   const phoneWidth = wide ? 270 : 224;
   const screenWidth = phoneWidth - 18;
   const scale = screenWidth / 375;
@@ -64,9 +65,11 @@ function PhonePreview({ wide }: { wide: boolean }) {
 export function AppDownloadSection() {
   const { wide, width } = useLayout();
   const notify = useToast();
+  // Guard the download request against rapid repeated presses.
   const pending = useRef(false);
   const [downloading, setDownloading] = useState(false);
 
+  // Check APK availability before starting a browser download and report failures.
   async function onDownload() {
     if (pending.current) return;
     pending.current = true;

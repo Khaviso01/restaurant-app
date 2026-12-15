@@ -19,13 +19,16 @@ export function HeroSection({
   showFood: (f: Food) => void;
 }) {
   const { wide, width } = useLayout();
+  // Measure the image column so its frame remains proportional at each breakpoint.
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const gap = wide ? 55 : 20;
+  // Limit the hero to the shared maximum content width.
   const availableWidth = Math.max(1, Math.min(width - 48, 1200));
   const estimatedWidth = wide ? (availableWidth - gap) / 2 : availableWidth;
   // Give the photo frame an explicit height based on its actual column width.
   // This prevents a large source image from stretching the hero on web or native.
   const frameHeight = Math.max(1, Math.round((measuredWidth || estimatedWidth) / 1.17));
+  // Use the first available meal for the featured image and count current food categories.
   const featured = catalog.menu[0];
   const cats = [...new Set(catalog.menu.map((f) => f.category))];
   return (

@@ -4,7 +4,7 @@ import { color } from "../../theme/tokens";
 import { Navigate } from "../../types/navigation";
 import { T } from "../common/Typography";
 
-// Render bottom navigation with typed properties.
+// Mobile navigation exposes core customer actions and the current cart count.
 export function BottomNavigation({
   page,
   count,

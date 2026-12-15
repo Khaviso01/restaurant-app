@@ -19,7 +19,7 @@ import { Order } from "../types/models";
 import { Navigate } from "../types/navigation";
 import { message } from "../utils/errors";
 
-// Render orders screen with typed properties.
+// Show historical orders and allow customers to save meals or expand receipts.
 export function Orders({ token, go }: { token: string; go: Navigate }) {
   const [orders, setOrders] = useState<Order[]>([]),
     [loading, setLoading] = useState(true),
@@ -27,6 +27,7 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
   const [saving, setSaving] = useState(false);
   // Start with all orders collapsed. Opening one closes the previous order.
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  // Use a synchronous action guard to block repeated heart presses during saving.
   const busy = useRef(false);
   const notify = useToast();
 
@@ -36,6 +37,7 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
     busy.current = true;
     setSaving(true);
     try {
+      // Trust the persisted favourite state returned by the API.
       const result = await setFavourite(token, order.id, !order.favourite);
       setOrders((old) =>
         old.map((item) =>
@@ -54,6 +56,7 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
       setSaving(false);
     }
   }
+  // Reload the order history and close any expanded receipt before displaying it.
   const load = async () => {
     setLoading(true);
     setExpandedOrderId(null);

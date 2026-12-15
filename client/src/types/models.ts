@@ -1,9 +1,10 @@
-// Shared models for the customer and administrator interfaces.
+// Interfaces for menu options, catalogue data and order records. Prices use integer cents.
 export interface Option {
   id: string;
   name: string;
   price: number;
 }
+// Group selection limits define how many options may be chosen.
 export interface Group {
   id: string;
   name: string;
@@ -11,6 +12,7 @@ export interface Group {
   max: number;
   options: Option[];
 }
+// Menu item data shared by browsing, editing and checkout.
 export interface Food {
   id: string;
   name: string;
@@ -21,6 +23,7 @@ export interface Food {
   groups: Group[];
   available: boolean;
 }
+// Restaurant information and its delivery fee.
 export interface Restaurant {
   name: string;
   tagline: string;
@@ -31,6 +34,7 @@ export interface Restaurant {
   hours: string;
   deliveryFee: number;
 }
+// Public account details and role; passwords are never part of this model.
 export interface User {
   id: string;
   name: string;
@@ -41,13 +45,16 @@ export interface User {
   role: "customer" | "admin";
   cardId?: string;
 }
+// Map modifier group identifiers to the selected option identifiers.
 export type Selections = Record<string, string[]>;
+// A cart line keeps its own meal configuration and quantity.
 export interface CartLine {
   id: string;
   food: Food;
   selections: Selections;
   quantity: number;
 }
+// Preserve the exact meal name, price and options at the time of purchase.
 export interface OrderLine {
   foodId: string;
   name: string;
@@ -57,6 +64,7 @@ export interface OrderLine {
   total: number;
   options: { group: string; name: string; price: number }[];
 }
+// Order snapshot with delivery details, fulfilment status and payment metadata.
 export interface Order {
   id: string;
   created: string;
@@ -81,12 +89,14 @@ export interface Order {
     last4?: string;
   };
 }
+// Predefined sandbox card metadata, not real card numbers.
 export interface TestCard {
   id: string;
   brand: string;
   last4: string;
   label: string;
 }
+// Public catalogue response including available payment modes.
 export interface Catalog {
   paystack?: { mode: "test" | "live" };
   menu: Food[];

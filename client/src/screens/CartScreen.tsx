@@ -19,7 +19,7 @@ import { CartLine, Catalog, Food } from "../types/models";
 import { Navigate } from "../types/navigation";
 import { lineTotal } from "../utils/pricing";
 
-// Render cart screen with typed properties.
+// Render the Redux cart and calculate the running order subtotal before checkout.
 export function Cart({
   catalog,
   go,
@@ -33,10 +33,13 @@ export function Cart({
 }) {
   const dispatch = useDispatch();
   const notify = useToast();
+  // Subscribe to Redux so quantities and removals immediately update the summary.
   const cart = useSelector((st: RootState) => st.cart);
   const { wide } = useLayout();
   const [confirm, setConfirm] = useState(false);
+  // Calculate the total item count separately from the number of configured meal lines.
   const quantity = cart.reduce((sum, line) => sum + line.quantity, 0);
+  // Include selected extras when calculating the running subtotal.
   const subtotal = cart.reduce((s, l) => s + lineTotal(l), 0);
   return (
     <View style={[s.container, s.section, { gap: 16 }]}>

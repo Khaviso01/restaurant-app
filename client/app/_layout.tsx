@@ -27,20 +27,24 @@ function CustomerLayout() {
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
+  // Translate the Expo pathname into the shared customer screen key.
   const page = pathname === "/" ? "home" : pathname.split("/")[1];
   const go = (destination: string) =>
     router.navigate(
       (destination === "home" ? "/" : "/" + destination) as never,
     );
+  // Load the same Geist font weights used by the shared typography component.
   const [loaded, fontError] = useFonts({
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
     Geist_700Bold,
   });
+  // Restore the basket when the root customer layout first mounts.
   useEffect(() => {
     restoreCart();
   }, []);
+  // Open the separate staff application using the appropriate web or native URL.
   const openAdmin = () => {
     if (Platform.OS === "web")
       window.location.assign(
@@ -53,6 +57,7 @@ function CustomerLayout() {
         (process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:3000") + "/admin",
       );
   };
+  // Wait for catalogue, account and font initialization before rendering route content.
   if (!session.ready || !session.catalog || (!loaded && !fontError)) {
     return (
       <View
@@ -97,6 +102,7 @@ function CustomerLayout() {
     </Customer>
   );
 }
+// Mount the Redux provider and shared notification host outside individual routes.
 export default function RootLayout() {
   return (
     <Provider store={store}>

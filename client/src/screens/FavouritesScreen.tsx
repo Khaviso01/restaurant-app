@@ -42,6 +42,7 @@ export function Favourites({
   const lock = useRef(false);
   const notify = useToast();
 
+  // Load saved orders for the current token and reset stale errors.
   async function load() {
     setLoading(true);
     setError("");
@@ -54,6 +55,7 @@ export function Favourites({
       if (mounted.current) setLoading(false);
     }
   }
+  // Track screen lifetime to avoid updating state after asynchronous navigation.
   useEffect(() => {
     mounted.current = true;
     load();
@@ -76,6 +78,7 @@ export function Favourites({
       if (mounted.current) setBusy(false);
     }
   }
+  // Remove the saved relationship only after the server confirms the request.
   const remove = (order: Order) =>
     act(async () => {
       await setFavourite(token, order.id, false);
@@ -83,6 +86,7 @@ export function Favourites({
       setOrders((old) => old.filter((item) => item.id !== order.id));
       notify("Removed from favourites.");
     });
+  // Request a validated reorder draft instead of copying old prices from the receipt.
   const reorder = (order: Order) =>
     act(async () => {
       const draft = await prepareReorder(token, order.id);

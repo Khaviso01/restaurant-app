@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 test("secure recovery, receipts and cash collection", async () => {
   const folder = mkdtempSync(join(tmpdir(), "feasts-auth-"));
   const dbPath = join(folder, "db.sqlite");
+  // Capture outbound messages in memory rather than sending to actual addresses.
   const emails = [];
   const server = await createServer({
     testPayments: false,
@@ -73,6 +74,7 @@ test("secure recovery, receipts and cash collection", async () => {
     assert.equal(account.data.user.cardId, undefined);
     const session = account.data.token;
     const login = await call("/login", "POST", registration);
+    // Compare known and unknown account recovery responses to prevent enumeration.
     const unknown = await call("/forgot-password", "POST", {
       email: "unknown@example.test",
     });
@@ -84,9 +86,11 @@ test("secure recovery, receipts and cash collection", async () => {
       emails.find((m) => m.subject === "Reset your password"),
     );
     const link = reset.text.match(/https:\/\/[^\s]+/)[0];
+    // Extract the recovery token from the captured email for security checks.
     const raw = new URL(link).searchParams.get("token");
     assert.match(raw, /^[0-9a-f]{64}$/);
     const db = new DatabaseSync(dbPath);
+    // Verify the database stores a hash and expiry instead of the raw email token.
     const stored = db.prepare("SELECT * FROM password_resets").get();
     assert.equal(
       stored.token_hash,
@@ -140,6 +144,7 @@ test("secure recovery, receipts and cash collection", async () => {
       401,
     );
     assert.equal((await call("/login", "POST", registration)).status, 401);
+    // Confirm only the newly selected password can authenticate the account.
     const fresh = await call("/login", "POST", {
       email: registration.email,
       password: "Updated123!",
@@ -156,6 +161,7 @@ test("secure recovery, receipts and cash collection", async () => {
         { foodId: "burger", quantity: 1, selections: { side: ["fries"] } },
       ],
     };
+    // Exercise duplicate submissions and ensure just one receipt is created.
     const results = await Promise.all([
       call("/orders", "POST", payload, fresh.data.token),
       call("/orders", "POST", payload, fresh.data.token),
@@ -163,6 +169,7 @@ test("secure recovery, receipts and cash collection", async () => {
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 201]);
     const order = results[0].data;
     assert.equal(order.payment.status, "Due on delivery");
+    // Check that the actual receipt contains the saved total and payment method.
     const receipt = await waitFor(() =>
       emails.find((m) => m.subject.startsWith("Order confirmed")),
     );
@@ -183,6 +190,7 @@ test("secure recovery, receipts and cash collection", async () => {
         .status,
       400,
     );
+    // Mark the order delivered before confirming cash collection.
     const delivered = await call(path, "PUT", { status: "Delivered" }, staff.data.token);
     assert.equal(delivered.status, 200);
     assert.ok(Number.isFinite(Date.parse(delivered.data.deliveredAt)));

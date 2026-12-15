@@ -20,8 +20,10 @@ export function OrderHistoryRow({
   onToggle: () => void;
   children?: ReactNode;
 }) {
+  // Format a short order reference for the collapsed history row.
   const reference = "#" + order.id.slice(0, 8).toUpperCase();
   const date = new Date(order.created);
+  // Combine line quantities to show the actual number of purchased meals.
   const mealCount = order.lines.reduce((sum, line) => sum + line.quantity, 0);
   const meals = mealCount + (mealCount === 1 ? " meal" : " meals");
   const Chevron = expanded ? ChevronUp : ChevronDown;

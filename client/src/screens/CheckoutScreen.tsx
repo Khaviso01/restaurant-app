@@ -31,7 +31,7 @@ import { message } from "../utils/errors";
 import { uid } from "../utils/id";
 import { lineTotal, money } from "../utils/pricing";
 
-// Render checkout screen with typed properties.
+// Collect delivery and payment preferences, then submit or resume an order.
 export function Checkout({
   catalog,
   user,
@@ -49,11 +49,13 @@ export function Checkout({
     dispatch = useDispatch();
   const { wide } = useLayout();
   const notify = useToast();
+  // Use the account's delivery address as the initial checkout value.
   const [address, setAddress] = useState(user.address),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   // Paystack handles card entry; cash on delivery always remains available.
   const cards = catalog.cards || [];
+  // Choose a supported payment method based on the catalogue configuration.
   const [method, setMethod] = useState(
     catalog.paystack
       ? "paystack"
@@ -61,10 +63,12 @@ export function Checkout({
         ? "test-card"
         : "cash-on-delivery",
   );
+  // Prefer the saved sandbox card when the optional test instruments are enabled.
   const [cardId, setCardId] = useState(
     cards.find((c) => c.id === user.cardId)?.id || cards[0]?.id || "",
   );
   const testPayment = cards.length > 0 && method === "test-card";
+  // Generate one checkout request ID and retain it for safe submission retries.
   const [requestId, setRequestId] = useState(uid);
   const online = !!catalog.paystack && method === "paystack";
   const [pending, setPending] = useState<PaymentAttempt | null>(null);
@@ -75,6 +79,7 @@ export function Checkout({
     let active = true;
     api<PaymentAttempt | null>("/paystack/pending", token)
       .then(async (attempt) => {
+        // Recover a locally remembered reference if the server no longer lists an active intent.
         const remembered = await rememberedPayment(user.id);
         if (!active) return;
         setPending(attempt);
@@ -90,21 +95,26 @@ export function Checkout({
       .finally(() => {
         if (active) setChecking(false);
       });
+    // Ignore asynchronous recovery results when the screen is no longer mounted.
     return () => {
       active = false;
     };
   }, [token, catalog.paystack?.mode]);
+  // Open hosted checkout in the browser on web or through native linking.
   const openCheckout = async (url: string) => {
     if (Platform.OS === "web") window.location.assign(url);
     else await Linking.openURL(url);
   };
+  // Send payment checks through the dedicated server-verification screen.
   const checkPayment = (attempt: PaymentAttempt) =>
     go("payment-return?reference=" + encodeURIComponent(attempt.reference));
   const submissionLock = useRef(false);
+  // Calculate the visible total from configured cart lines and the current delivery fee.
   const subtotal = cart.reduce((s, l) => s + lineTotal(l), 0);
   const total = subtotal + (cart.length ? catalog.restaurant.deliveryFee : 0);
   // Keep one submission in flight and reuse the request ID if the network fails.
   const submit = async () => {
+    // Do not submit an empty cart or missing delivery address unless recovering a payment.
     if (
       submissionLock.current ||
       (!pending && (!cart.length || !address.trim()))
@@ -121,6 +131,7 @@ export function Checkout({
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
     try {
+      // Send validated item identifiers and quantities, not arbitrary customer-entered prices.
       const payload = {
         requestId,
         address,
@@ -134,6 +145,7 @@ export function Checkout({
         })),
       };
       let order: Order;
+      // Initialize or recover the hosted card checkout before accepting an order receipt.
       if (online || pending) {
         const attempt = await api<PaymentAttempt>(
           "/paystack/initialize",
@@ -143,6 +155,7 @@ export function Checkout({
           controller.signal,
         );
         await minimumDisplay;
+        // A terminal failure ends the previous checkout and permits a new request ID.
         if (attempt.status === "failed") {
           await resolvePayment(user.id, attempt.reference, false);
           setPending(null);
@@ -150,10 +163,12 @@ export function Checkout({
           setError("The previous payment did not complete. Please try again.");
           return;
         }
+        // Remember the cart snapshot before leaving the app for the payment provider.
         if (attempt.requestId === requestId && !pending)
           await rememberPayment(user.id, attempt.reference, cart).catch(
             () => {},
           );
+        // Clear only purchased lines if the server has already confirmed the order.
         if (attempt.order) {
           await resolvePayment(user.id, attempt.reference, true);
           order = attempt.order;
@@ -168,6 +183,7 @@ export function Checkout({
           return;
         }
       } else {
+        // Submit cash or legacy test orders directly to the order API.
         order = await api<Order>(
           "/orders",
           token,
@@ -176,12 +192,14 @@ export function Checkout({
           controller.signal,
         );
       }
+      // Wait for the confirmation response before clearing the cart.
       await minimumDisplay;
       if (!online && !pending) dispatch(cartActions.clear());
       notify("Order placed successfully.");
       done(order);
     } catch (e) {
       await minimumDisplay;
+      // Provide a recoverable error when the order status could not be confirmed.
       const detail = controller.signal.aborted
         ? "We couldn't confirm your order. Check your connection and retry here."
         : message(e);
@@ -196,6 +214,7 @@ export function Checkout({
       }
       notify(detail, "error");
     } finally {
+      // Always release the submission lock and cancel its timeout.
       clearTimeout(timeout);
       submissionLock.current = false;
       setBusy(false);

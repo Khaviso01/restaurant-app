@@ -4,7 +4,7 @@ import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Render button with typed properties.
+// Reusable action button with primary and secondary styling, disabled feedback and optional content.
 export function Button({
   label,
   onPress,
@@ -27,6 +27,7 @@ export function Button({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
+        // Compose the base button with its state and caller-provided style overrides.
         s.button,
         secondary && s.secondary,
         disabled && { opacity: 0.45 },

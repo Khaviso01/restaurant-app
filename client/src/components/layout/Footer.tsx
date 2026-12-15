@@ -6,7 +6,7 @@ import { Restaurant } from "../../types/models";
 import { T } from "../common/Typography";
 import { Logo } from "./Logo";
 
-// Render footer with typed properties.
+// Restaurant information and navigation links shown on customer browsing pages.
 export function Footer({
   restaurant,
   go,

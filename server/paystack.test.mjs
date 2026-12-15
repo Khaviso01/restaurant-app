@@ -1,3 +1,4 @@
+// Exercise payment requests, webhook verification and order creation using controlled test responses.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -26,6 +27,7 @@ const basket = {
 test("Paystack request contract and raw webhook signatures, without real network calls", async () => {
   const secret = "sk_test_fake",
     wh = "whsec_fake";
+  // Capture outgoing requests so secrets and purchase amounts can be checked without network traffic.
   const calls = [];
   const gateway = createPaystack({
     secret,
@@ -63,6 +65,7 @@ test("Paystack request contract and raw webhook signatures, without real network
     callback_url: "http://localhost:3000/api/paystack/callback",
   });
   assert.equal(calls[0].options.headers.Authorization, "Bearer sk_test_fake");
+  // Sign the original request bytes to exercise legacy webhook verification.
   const raw = Buffer.from('{"event":"charge.success"}');
   const legacy = createHmac("sha512", secret).update(raw).digest("hex");
   assert.ok(gateway.validWebhook(raw, { "x-paystack-signature": legacy }));
@@ -71,6 +74,7 @@ test("Paystack request contract and raw webhook signatures, without real network
       "x-paystack-signature": legacy,
     }),
   );
+  // Generate a timestamped signature and test its validation window.
   const t = Math.floor(Date.now() / 1000);
   const signature = createHmac("sha512", wh)
     .update(t + ".")
@@ -105,6 +109,7 @@ for (const mode of ["test", "live"])
     async () => {
       const charges = new Map(),
         messages = [];
+      // Count gateway initializations to detect duplicate hosted checkout attempts.
       let starts = 0;
       const paystack = {
         mode,

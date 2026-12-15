@@ -3,7 +3,7 @@ import { Pressable } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Render link with typed properties.
+// Text-style action for secondary navigation and contextual links.
 export function Link({
   label,
   onPress,

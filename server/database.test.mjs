@@ -1,3 +1,4 @@
+// Verify parameterised database queries and SQLite-to-PostgreSQL migration without altering the source.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -16,6 +17,7 @@ test("PostgreSQL placeholders remain parameterized", () => {
 test("migration preserves users and orders, excludes demo accounts and sessions, and refuses an occupied target", async () => {
   const dir = await mkdtemp(join(tmpdir(), "feasts-migration-"));
   const path = join(dir, "source.sqlite");
+  // Prepare isolated source and destination databases for migration testing.
   const source = await openDatabase({ dbPath: path });
   const target = await openDatabase({ dbPath: ":memory:" });
   try {
@@ -70,6 +72,7 @@ test("migration preserves users and orders, excludes demo accounts and sessions,
       "order2",
       "2026-12-12",
     );
+    // Verify the reported record counts after filtering retired demo data.
     assert.deepEqual(await copySqliteToEmptyDatabase(path, target), {
       users: 1,
       menu: 1,
@@ -83,7 +86,9 @@ test("migration preserves users and orders, excludes demo accounts and sessions,
       "order1",
     );
     assert.equal((await target.all("SELECT * FROM sessions")).length, 0);
+    // Ensure repeating migration into a populated target is rejected.
     await assert.rejects(copySqliteToEmptyDatabase(path, target), /not empty/);
+    // Confirm the original database remains unchanged.
     assert.equal((await source.all("SELECT * FROM users")).length, 2);
   } finally {
     await source.close();

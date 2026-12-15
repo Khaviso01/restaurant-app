@@ -1,3 +1,4 @@
+// Verify sandbox checkout and ensure test-card access is rejected when the simulator is disabled.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "./index.mjs";
@@ -82,6 +83,7 @@ test("local registration, saved sandbox selection, decline, successful order and
       token,
     );
     assert.equal(profile.data.cardId, "test-mastercard");
+    // Check that registration without an explicit test card receives the supported default.
     const defaultAccount = await call("/register", "POST", {
       ...account,
       email: "other@example.test",
@@ -102,6 +104,7 @@ test("local registration, saved sandbox selection, decline, successful order and
       (await call("/orders", "GET", undefined, token)).data.length,
       0,
     );
+    // Confirm a successful sandbox payment produces a labelled order.
     const placed = await call(
       "/orders",
       "POST",
@@ -114,6 +117,7 @@ test("local registration, saved sandbox selection, decline, successful order and
     assert.equal(placed.data.payment.last4, "4444");
     for (let i = 0; i < 100 && !messages.length; i++)
       await new Promise((r) => setTimeout(r, 20));
+    // Require a single test receipt stating that no actual money was charged.
     assert.equal(messages.length, 1);
     assert.match(messages[0].subject, /^\[TEST\]/);
     assert.match(messages[0].text, /No money was charged/);

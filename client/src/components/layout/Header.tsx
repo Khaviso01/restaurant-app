@@ -11,10 +11,10 @@ import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 import { Logo } from "./Logo";
 
-// consistent desktop and mobile header navigation.
+// Primary navigation stays the same on desktop and mobile.
 const navItems = ["Home", "Menu"];
 
-// Render header with typed properties.
+// Header icon controls and cart count share a consistent visual treatment.
 export const styles = StyleSheet.create({
   iconButton: {
     height: 40,
@@ -56,6 +56,7 @@ export function Header({
   requireUser: Navigate;
 }) {
   const { wide } = useLayout();
+  // Track the mobile menu separately from the permanently visible desktop navigation.
   const [mobileNav, setMobileNav] = useState(false);
   return (
     <View

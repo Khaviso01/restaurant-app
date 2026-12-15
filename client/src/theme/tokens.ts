@@ -1,4 +1,4 @@
-// Shared tokens logic.
+// Central colour and Geist font tokens keep the application visually consistent.
 export const color = {
   ink: "#121212",
   canvas: "#F2F0EB",

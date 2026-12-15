@@ -8,7 +8,7 @@ import { Field } from "../components/common/Input";
 import { Restaurant } from "../types/models";
 import { errorText } from "../utils/errors";
 
-// Render restaurant screen with typed properties.
+// Edit restaurant details and delivery settings through the administrative API.
 export function RestaurantForm({
   restaurant,
   save,
@@ -17,14 +17,17 @@ export function RestaurantForm({
   save: (r: Restaurant) => Promise<void>;
 }) {
   const notify = useToast();
+  // Maintain a draft of the restaurant settings until staff save their changes.
   const [form, setForm] = useState(restaurant),
     [fee, setFee] = useState(String(restaurant.deliveryFee / 100)),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  // Preserve the form values until the API confirms the restaurant update.
   const submit = async () => {
     setBusy(true);
     setError("");
     try {
+      // Convert the delivery fee entered in rand into the server's integer cents.
       await save({ ...form, deliveryFee: Math.round(Number(fee) * 100) });
     } catch (e) {
       setError(errorText(e));

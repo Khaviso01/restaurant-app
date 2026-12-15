@@ -8,7 +8,7 @@ import { money } from "../../utils/pricing";
 import { CardBox } from "../common/Card";
 import { T } from "../common/Typography";
 
-// Render order card with typed properties.
+// Display the saved order details with space for staff fulfilment and payment controls.
 export function OrderCard({
   order,
   children,

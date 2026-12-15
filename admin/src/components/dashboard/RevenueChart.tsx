@@ -12,6 +12,7 @@ export function RevenueChart({
   daily: { label: string; value: number }[];
 }) {
   const { wide } = useLayout();
+  // Use a non-zero chart maximum so an empty revenue week remains renderable.
   const maximum = Math.max(...daily.map((d) => d.value), 1);
   return (
     <CardBox style={{ flex: wide ? 1.5 : undefined }}>

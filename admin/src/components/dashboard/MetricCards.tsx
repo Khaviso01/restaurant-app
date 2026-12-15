@@ -19,6 +19,7 @@ export function MetricCards({
   revenue: number;
 }) {
   const { wide } = useLayout();
+  // Build metric descriptors from delivered totals and the overall order count.
   const stats = [
     { label: "Revenue", value: money(revenue), Icon: CreditCard },
     { label: "Total orders", value: String(orders.length), Icon: ShoppingBag },

@@ -37,11 +37,13 @@ export function Profile({
 }: ProfileProps & { editing?: boolean }) {
   const { wide, width } = useLayout();
   const [busy, setBusy] = useState(false);
+  // Switch settings inline on wide layouts and open the edit route on compact screens.
   const openSection = (next: AccountSection) => {
     if (busy) return;
     selectSection(next);
     if (!wide) go("edit-profile");
   };
+  // Reuse account navigation in both the desktop workspace and mobile account hub.
   const sidebar = (
     <AccountSidebar
       user={user}
@@ -53,6 +55,7 @@ export function Profile({
       busy={busy}
     />
   );
+  // Pass the current section and saved profile into the shared settings form.
   const form = (
     <ProfileSettingsForm
       key={user.id + ":" + section}

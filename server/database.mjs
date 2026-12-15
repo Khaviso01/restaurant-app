@@ -11,6 +11,7 @@ export function postgresSql(sql) {
 
 // Shared asynchronous interface keeps the API independent of its database engine.
 export async function openDatabase({ dbPath, databaseUrl }) {
+  // Select the hosted PostgreSQL adapter only when a connection URL is configured.
   if (databaseUrl) {
     const { Pool } = await import("pg");
     const pool = new Pool({
@@ -20,6 +21,7 @@ export async function openDatabase({ dbPath, databaseUrl }) {
       idleTimeoutMillis: 30000,
     });
     pool.on("error", () => console.error("Idle database connection lost."));
+    // Expose identical get, all, run and exec methods for PostgreSQL and SQLite.
     const adapter = (client) => ({
       kind: "postgresql",
       menuOrder: "position",
@@ -43,6 +45,7 @@ export async function openDatabase({ dbPath, databaseUrl }) {
       ...adapter(pool),
       // A transaction must use the same connection for every statement.
       async transaction(work) {
+        // Reserve one pool connection for the entire transaction.
         const client = await pool.connect();
         try {
           await client.query("BEGIN");
@@ -50,6 +53,7 @@ export async function openDatabase({ dbPath, databaseUrl }) {
           await client.query("COMMIT");
           return result;
         } catch (error) {
+          // Attempt rollback without masking the original database error.
           await client.query("ROLLBACK").catch(() => {});
           throw error;
         } finally {
@@ -62,9 +66,11 @@ export async function openDatabase({ dbPath, databaseUrl }) {
     };
   }
 
+  // Create the local data directory before opening the SQLite database file.
   if (dbPath !== ":memory:") mkdirSync(dirname(dbPath), { recursive: true });
   const sqlite = new DatabaseSync(dbPath);
   sqlite.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;");
+  // Wrap synchronous SQLite statements in the shared asynchronous adapter.
   const adapter = {
     kind: "sqlite",
     menuOrder: "rowid",
@@ -84,6 +90,7 @@ export async function openDatabase({ dbPath, databaseUrl }) {
     // Used during startup and offline migration, before HTTP requests can run.
     async transaction(work) {
       sqlite.exec("BEGIN IMMEDIATE");
+      // Execute every transaction statement before committing its changes.
       try {
         const result = await work(adapter);
         sqlite.exec("COMMIT");
@@ -100,10 +107,12 @@ export async function openDatabase({ dbPath, databaseUrl }) {
   // Serialize SQLite operations so concurrent HTTP requests cannot join another transaction.
   let pending = Promise.resolve();
   const schedule = (work) => {
+    // Chain each operation after the previous one, even if a request failed.
     const result = pending.then(work);
     pending = result.catch(() => {});
     return result;
   };
+  // Route public SQLite operations through the serialization queue.
   return {
     ...adapter,
     ...Object.fromEntries(
@@ -118,8 +127,10 @@ export async function openDatabase({ dbPath, databaseUrl }) {
 // Both engines preserve the existing JSON snapshots and relational ownership.
 // PostgreSQL uses an explicit sequence for menu display order instead of rowid.
 export async function ensureSchema(db) {
+  // Choose the ordering expression supported by the selected database.
   const position =
     db.kind === "postgresql" ? ",position BIGSERIAL NOT NULL UNIQUE" : "";
+  // Create the storage tables and indexes without overwriting existing restaurant data.
   await db.exec(`
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL,profile TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires BIGINT NOT NULL);

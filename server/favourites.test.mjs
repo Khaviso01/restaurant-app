@@ -53,6 +53,7 @@ test("favourites survive restart and older orders retain their customisations", 
       201,
     );
     const { token } = (await login()).data;
+    // Create a customized order that requires multiple modifier groups.
     const selections = { side: ["fries"], extra: ["cheese"], drink: ["cola"] };
     const order = await call(
       "/orders",
@@ -82,6 +83,7 @@ test("favourites survive restart and older orders retain their customisations", 
     const currentToken = (await login()).data.token;
     const savedPath = "/favourites/" + legacy.id;
     assert.equal((await call(savedPath, "PUT", {}, currentToken)).status, 200);
+    // Check legacy order selections are reconstructed from the current menu.
     const draft = await call(
       savedPath + "/reorder",
       "POST",
@@ -95,6 +97,7 @@ test("favourites survive restart and older orders retain their customisations", 
 
     await start();
     const nextToken = (await login()).data.token;
+    // Confirm the favourite relationship persists after server restart.
     const list = await call("/favourites", "GET", undefined, nextToken);
     assert.equal(list.data.length, 1);
     assert.equal(list.data[0].id, legacy.id);

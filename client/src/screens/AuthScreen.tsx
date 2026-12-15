@@ -27,6 +27,7 @@ export function Auth({
   go: Navigate;
   onAuth: (t: string, u: User) => void;
 }) {
+  // Use one form for both routes, with registration-only contact fields.
   const register = mode === "register";
   const notify = useToast();
   const [form, setForm] = useState({
@@ -40,13 +41,17 @@ export function Auth({
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Update a single form field without replacing the remaining contact details.
   const set = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
+  // Submit the active form and let the server validate account credentials.
   const submit = async () => {
+    // Prevent duplicate sign-in or registration submissions.
     if (busy) return;
     setBusy(true);
     setError("");
     try {
+      // Choose the matching authentication endpoint and pass the returned session to navigation.
       const result = await api<{ token: string; user: User }>(
         register ? "/register" : "/login",
         undefined,
@@ -62,9 +67,11 @@ export function Auth({
       );
       onAuth(result.token, result.user);
     } catch (e) {
+      // Surface validation errors in the form without losing the entered details.
       setError(message(e));
       notify(message(e), "error");
     } finally {
+      // Restore the action button after either a successful request or a failure.
       setBusy(false);
     }
   };
