@@ -68,7 +68,7 @@ export function CartItem({
               value={l.quantity}
               onChange={(quantity) => onQuantity(quantity)}
             />
-
+            
             {/* Open the existing meal customisation for editing. */}
             <Pressable
               accessibilityLabel={"Edit " + l.food.name}
