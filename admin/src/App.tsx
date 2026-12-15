@@ -16,15 +16,19 @@ import { useSession } from "./hooks/useSession";
 import { Admin } from "./navigation/AdminShell";
 import { color } from "./theme/tokens";
 
-// Dedicated administrator entry point: customer screens are never bundled here.
+// Dedicated administrator workspace, separate from the customer interface.
 function Workspace() {
   const session = useSession();
+
+  // Load Geist font variants for consistent application typography.
   const [loaded, fontError] = useFonts({
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
     Geist_700Bold,
   });
+
+  // Wait for session initialisation, catalogue retrieval, and font loading.
   if (!session.ready || !session.catalog || (!loaded && !fontError)) {
     return (
       <View
@@ -38,6 +42,8 @@ function Workspace() {
         }}
       >
         <Logo />
+
+        {/* Display connection errors with retry functionality or loading feedback. */}
         {session.error ? (
           <>
             <ErrorBox message={session.error} />
@@ -52,6 +58,8 @@ function Workspace() {
       </View>
     );
   }
+
+  // Pass session data and authentication callbacks to the admin shell.
   return (
     <Admin
       catalog={session.catalog}
@@ -60,6 +68,7 @@ function Workspace() {
       onAuth={session.onAuth}
       logout={session.logout}
       client={() =>
+        // Resolve the customer application URL for development or production.
         window.location.assign(
           window.location.port === "8082" ? "http://localhost:3000/" : "/",
         )
@@ -68,6 +77,8 @@ function Workspace() {
     />
   );
 }
+
+// Root component providing safe area support and global toast notifications.
 export default function App() {
   return (
     <SafeAreaProvider>
