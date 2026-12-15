@@ -1,44 +1,83 @@
-import { View } from "react-native";
+import { Image, View } from "react-native";
 import { useLayout } from "../../hooks/useLayout";
 import { s } from "../../theme/styles";
+import { color } from "../../theme/tokens";
+import { picture } from "../../utils/foodImages";
 import { Button } from "../common/Button";
 import { T } from "../common/Typography";
-import { ImageFood } from "../food/FoodImage";
 
-// A secondary editorial section uses restaurant photography and a menu action.
+// Bound the photograph independently of the original image dimensions.
 export function RestaurantStory({ menu }: { menu: () => void }) {
-  const { wide } = useLayout();
+  const { wide, width } = useLayout();
+  const gap = wide ? 40 : 24;
+
+  const availableWidth = Math.max(1, Math.min(width - 48, 1200));
+  const imageWidth = wide ? (availableWidth - gap) / 2 : availableWidth;
+  const imageHeight = Math.min(460, Math.round(imageWidth * 0.8));
+
   return (
-    <View style={[s.section, { backgroundColor: "#fff" }]}>
+    <View style={[s.section, { backgroundColor: color.paper }]}>
       <View
         style={[
           s.container,
           {
             flexDirection: wide ? "row" : "column",
             alignItems: "center",
-            gap: 30,
+            gap,
           },
         ]}
       >
         <View
           style={{
             flex: wide ? 1 : undefined,
+            minWidth: 0,
             width: wide ? undefined : "100%",
+            height: imageHeight,
+            borderRadius: 18,
+            overflow: "hidden",
+            backgroundColor: color.canvas,
           }}
         >
-          <ImageFood food="chicken" style={{ aspectRatio: 1.45 }} />
+          <Image
+            source={picture("chicken")}
+            accessibilityLabel="Grilled chicken meal"
+            resizeMode="contain"
+            style={{
+              position: "absolute",
+              width: "100%",
+              height: "100%",
+              top: 0,
+              left: 0,
+            }}
+          />
         </View>
-        <View style={{ flex: 1, gap: 14 }}>
-          <T weight="semi" style={{ fontSize: 32, letterSpacing: -1.5 }}>
+
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            minWidth: 0,
+            width: wide ? undefined : "100%",
+            gap: 14,
+          }}
+        >
+          <T
+            weight="semi"
+            style={{
+              fontSize: wide ? 32 : 26,
+              letterSpacing: -1.3,
+            }}
+          >
             Cooked with care, served with flavour.
           </T>
+
           <T style={s.muted}>
             Our menu celebrates honest ingredients, generous portions and
             flavours worth coming back for.
           </T>
+
           <Button
             label="Find your feast"
-            onPress={() => menu()}
+            onPress={menu}
             style={{ alignSelf: "flex-start" }}
           />
         </View>
