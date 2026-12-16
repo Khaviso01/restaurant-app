@@ -143,9 +143,8 @@ const styles = StyleSheet.create({
   },
 
   // Use translucent tiles to keep the background photograph visible.
+  // Display borderless translucent category tiles.
   tile: {
-    borderWidth: 1,
-    borderColor: "rgba(255, 245, 230, 0.20)",
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
