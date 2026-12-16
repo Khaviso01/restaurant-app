@@ -1,14 +1,21 @@
-import { Utensils } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import {
+  ArrowUpRight,
+  Utensils,
+} from "lucide-react-native";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 import { categoryIcons } from "../../constants/categories";
 import { useLayout } from "../../hooks/useLayout";
-import { color } from "../../theme/tokens";
 import { Catalog } from "../../types/models";
-import { Heading } from "../common/Heading";
-import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 
-// Generate categories from available food items; no hardcoded category counts.
+const cream = "#FFF5E6";
+const mutedCream = "#E3D9CD";
+
+// Display food categories over the shared homepage background.
 export function CategorySection({
   catalog,
   menu,
@@ -17,42 +24,87 @@ export function CategorySection({
   menu: (c?: string) => void;
 }) {
   const { wide, tablet } = useLayout();
-  const cats = [...new Set(catalog.menu.map((f) => f.category))];
+
+  // Extract unique categories from the available menu items.
+  const cats = [
+    ...new Set(catalog.menu.map((food) => food.category)),
+  ];
+
   return (
-    <View>
-      <Heading
-        title="Browse by food type"
-        action={<Link label="See full menu" onPress={() => menu()} />}
-      />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {cats.map((c) => {
-          const Icon = categoryIcons[c] || Utensils;
+    <View style={styles.section}>
+      <View style={styles.heading}>
+        <T
+          accessibilityRole="header"
+          weight="semi"
+          style={{
+            color: cream,
+            fontSize: wide ? 30 : 25,
+            letterSpacing: -1.2,
+            flexShrink: 1,
+          }}
+        >
+          Browse by food type
+        </T>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => menu()}
+          style={styles.menuLink}
+        >
+          <T weight="medium" style={{ color: cream }}>
+            See full menu
+          </T>
+
+          <ArrowUpRight size={16} color={cream} />
+        </Pressable>
+      </View>
+
+      <View style={styles.grid}>
+        {cats.map((category) => {
+          const Icon = categoryIcons[category] || Utensils;
+
+          // Calculate the number of available meals in each category.
+          const count = catalog.menu.filter(
+            (food) => food.category === category,
+          ).length;
+
           return (
             <Pressable
-              key={c}
-              onPress={() => menu(c)}
-              style={{
-                width: wide ? "15.7%" : tablet ? "30%" : "47%",
-                backgroundColor: "#fff",
-                borderRadius: 18,
-                alignItems: "center",
-                paddingVertical: 20,
-                gap: 10,
-                flexGrow: 1,
-              }}
+              key={category}
+              accessibilityRole="button"
+              accessibilityLabel={`Browse ${category}`}
+              onPress={() => menu(category)}
+              style={({ pressed }) => [
+                styles.tile,
+                {
+                  width: wide
+                    ? "15.7%"
+                    : tablet
+                      ? "30%"
+                      : "47%",
+
+                  backgroundColor: pressed
+                    ? "rgba(255, 245, 230, 0.18)"
+                    : "rgba(19, 14, 10, 0.32)",
+                },
+              ]}
             >
-              <View
+              <Icon color={cream} size={25} />
+
+              <T
+                weight="medium"
+                style={{ color: cream }}
+              >
+                {category}
+              </T>
+
+              <T
                 style={{
-                  backgroundColor: color.canvas,
-                  borderRadius: 30,
-                  padding: 12,
+                  fontSize: 12,
+                  color: mutedCream,
                 }}
               >
-                <Icon color={color.ink} size={21} />
-              </View>
-              <T weight="medium">{c}</T>
-              <T style={{ fontSize: 11, color: color.muted }}>
-                {catalog.menu.filter((f) => f.category === c).length} available
+                {count} available
               </T>
             </Pressable>
           );
@@ -61,3 +113,44 @@ export function CategorySection({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    backgroundColor: "transparent",
+    gap: 16,
+  },
+
+  heading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+
+  menuLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+  },
+
+  // Allow category tiles to wrap responsively on smaller screens.
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+
+  // Use translucent tiles to keep the background photograph visible.
+  tile: {
+    borderWidth: 1,
+    borderColor: "rgba(255, 245, 230, 0.20)",
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 18,
+    gap: 7,
+    flexGrow: 1,
+  },
+});

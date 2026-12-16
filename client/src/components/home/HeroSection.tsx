@@ -1,14 +1,25 @@
 import { ArrowRight } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 import { useLayout } from "../../hooks/useLayout";
-import { color } from "../../theme/tokens";
 import { Catalog, Food } from "../../types/models";
 import { Button } from "../common/Button";
 import { T } from "../common/Typography";
-import { ImageFood } from "../food/FoodImage";
 
-// Hero uses the featured catalogue item; the call to action always opens the menu.
+const heroColor = {
+  base: "#1D1712",
+  cream: "#FFF5E6",
+  muted: "#E3D9CD",
+};
+
+const heroBurger = require("../../../assets/hero-burger.png");
+
+// Render the hero content over the shared homepage background.
 export function HeroSection({
   catalog,
   menu,
@@ -18,140 +29,190 @@ export function HeroSection({
   menu: (c?: string) => void;
   showFood: (f: Food) => void;
 }) {
-  const { wide, width } = useLayout();
-  // Measure the image column so its frame remains proportional at each breakpoint.
+  const { wide, tablet, width } = useLayout();
   const [measuredWidth, setMeasuredWidth] = useState(0);
-  const gap = wide ? 55 : 20;
-  // Limit the hero to the shared maximum content width.
-  const availableWidth = Math.max(1, Math.min(width - 48, 1200));
-  const estimatedWidth = wide ? (availableWidth - gap) / 2 : availableWidth;
-  // Give the photo frame an explicit height based on its actual column width.
-  // This prevents a large source image from stretching the hero on web or native.
-  const frameHeight = Math.max(1, Math.round((measuredWidth || estimatedWidth) / 1.17));
-  // Use the first available meal for the featured image and count current food categories.
-  const featured = catalog.menu[0];
-  const cats = [...new Set(catalog.menu.map((f) => f.category))];
+
+  // Calculate responsive spacing and available content width.
+  const inset = width < 380 ? 20 : 24;
+  const gap = wide ? 36 : 8;
+
+  const contentWidth = Math.max(
+    1,
+    Math.min(width - inset * 2, 1200),
+  );
+
+  const estimatedWidth = wide
+    ? (contentWidth - gap) / 2
+    : Math.min(contentWidth, 520);
+
+  const frameWidth = Math.max(
+    1,
+    measuredWidth || estimatedWidth,
+  );
+
+  const frameHeight = Math.round(
+    frameWidth * (wide ? 0.94 : 0.9),
+  );
+
+  // Resize and position the transparent burger without stretching the image.
+  const imageWidth = frameWidth * 1.14;
+  const imageHeight = imageWidth * 1.5;
+  const imageLeft = (frameWidth - imageWidth) / 2;
+  const imageTop = frameHeight * 0.5 - imageHeight * 0.563;
+
+  // Find the corresponding menu item for the featured burger.
+  const burger = catalog.menu.find(
+    (food) => food.image === "burger",
+  );
+
+  // Adjust the heading size across desktop, tablet and mobile screens.
+  const headingSize = wide
+    ? Math.min(72, Math.max(48, width * 0.052))
+    : tablet
+      ? 58
+      : width < 380
+        ? 36
+        : 44;
+
   return (
     <View
-      style={{
-        flexDirection: wide ? "row" : "column",
-        alignItems: "center",
-        gap,
-      }}
+      testID="hero-intro"
+      style={[
+        styles.content,
+        {
+          paddingHorizontal: inset,
+          paddingTop: wide ? 36 : tablet ? 32 : 28,
+          paddingBottom: wide ? 12 : 4,
+          flexDirection: wide ? "row" : "column",
+          gap,
+        },
+      ]}
     >
       <View
-        style={{
-          flex: wide ? 1 : undefined,
-          minWidth: 0,
-          width: wide ? undefined : "100%",
-          gap: wide ? 20 : 13,
-        }}
+        style={[
+          styles.copy,
+          {
+            flex: wide ? 1 : undefined,
+            width: wide ? undefined : "100%",
+            gap: wide ? 22 : 15,
+          },
+        ]}
       >
         <T
+          accessibilityRole="header"
           weight="semi"
           style={{
-            fontSize: wide ? 70 : width < 380 ? 40 : 48,
-            lineHeight: wide ? 74 : 49,
-            letterSpacing: wide ? -4 : -2.6,
-            maxWidth: 570,
+            color: heroColor.cream,
+            fontSize: headingSize,
+            lineHeight: headingSize * 1.05,
+            letterSpacing: headingSize * -0.058,
+            maxWidth: 560,
           }}
         >
           {catalog.restaurant.tagline}
         </T>
+
         <T
           style={{
-            fontSize: 16,
-            lineHeight: 25,
-            color: color.muted,
-            maxWidth: 480,
+            color: heroColor.muted,
+            fontSize: wide ? 17 : 15,
+            lineHeight: wide ? 27 : 23,
+            maxWidth: 460,
           }}
         >
-          {catalog.restaurant.description} Discover something delicious, every
-          day.
+          {catalog.restaurant.description}
         </T>
+
         <Button
           label="Order now"
           onPress={() => menu()}
-          icon={<ArrowRight color="white" size={17} />}
-          style={{ alignSelf: "flex-start" }}
-        />
-        <View
+          secondary
+          icon={
+            <ArrowRight
+              size={18}
+              color={heroColor.base}
+            />
+          }
           style={{
-            flexDirection: "row",
-            gap: wide ? 24 : 12,
-            flexWrap: "wrap",
-            marginTop: 8,
+            alignSelf: "flex-start",
+            backgroundColor: heroColor.cream,
+            borderColor: heroColor.cream,
+            minHeight: 52,
+            paddingHorizontal: 24,
+            marginTop: 6,
           }}
-        >
-          {[
-            { a: String(cats.length), b: "Food categories" },
-            { a: "Made fresh", b: "Every order" },
-            { a: "At your door", b: "Delivery" },
-          ].map((x) => (
-            <View key={x.a} style={{ gap: 5 }}>
-              <T
-                weight="semi"
-                style={{ fontSize: wide ? 22 : 16, letterSpacing: -0.7 }}
-              >
-                {x.a}
-              </T>
-              <T style={{ color: color.muted, fontSize: 11 }}>{x.b}</T>
-            </View>
-          ))}
-        </View>
+        />
       </View>
+
       <View
-        onLayout={({ nativeEvent }) => setMeasuredWidth(nativeEvent.layout.width)}
+        onLayout={({ nativeEvent }) =>
+          setMeasuredWidth(nativeEvent.layout.width)
+        }
         style={{
           flex: wide ? 1 : undefined,
           minWidth: 0,
           width: wide ? undefined : "100%",
-          position: "relative",
+          maxWidth: wide ? undefined : 520,
+          alignSelf: "center",
         }}
       >
-        {featured && (
-          <Pressable
-            onPress={() => showFood(featured)}
-            accessibilityRole="button"
-            accessibilityLabel={`View featured ${featured.name}`}
-            testID="hero-food-frame"
-            style={{
-              width: "100%",
+        <Pressable
+          testID="hero-food-frame"
+          accessibilityRole={burger ? "button" : "image"}
+          accessibilityLabel={
+            burger
+              ? "View " + burger.name
+              : "Feasts at K burger"
+          }
+          disabled={!burger}
+          onPress={() => {
+            if (burger) showFood(burger);
+          }}
+          style={({ pressed }) => [
+            styles.foodFrame,
+            {
               height: frameHeight,
-              position: "relative",
-              overflow: "hidden",
+              opacity: pressed && burger ? 0.92 : 1,
+            },
+          ]}
+        >
+          <Image
+            source={heroBurger}
+            accessible={false}
+            resizeMode="contain"
+            style={{
+              position: "absolute",
+              width: imageWidth,
+              height: imageHeight,
+              left: imageLeft,
+              top: imageTop,
             }}
-          >
-            <ImageFood
-              food={featured.image}
-              hero
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
-                aspectRatio: undefined,
-                borderRadius: 30,
-              }}
-            />
-            <View
-              style={{
-                position: "absolute",
-                bottom: 15,
-                right: 15,
-                backgroundColor: color.ink,
-                padding: 13,
-                borderRadius: 14,
-              }}
-            >
-              <T weight="medium" style={{ color: "white" }}>
-                Fresh from the grill ↗
-              </T>
-            </View>
-          </Pressable>
-        )}
+          />
+        </Pressable>
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Centre the foreground content without restricting the background image.
+  content: {
+    width: "100%",
+    maxWidth: 1248,
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  copy: {
+    minWidth: 0,
+    justifyContent: "center",
+  },
+
+  // Keep the foreground burger within its responsive image area.
+  foodFrame: {
+    width: "100%",
+    position: "relative",
+    overflow: "hidden",
+  },
+});
