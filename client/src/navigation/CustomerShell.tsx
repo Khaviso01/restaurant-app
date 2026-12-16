@@ -16,18 +16,18 @@ import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { AccountSection } from "../components/profile/accountSections";
 import { useLayout } from "../hooks/useLayout";
-import { PaymentReturn } from "../screens/PaymentReturnScreen";
-import { PasswordReset } from "../screens/PasswordResetScreen";
 import { Auth } from "../screens/AuthScreen";
 import { Cart } from "../screens/CartScreen";
 import { Checkout } from "../screens/CheckoutScreen";
+import { EditProfile } from "../screens/EditProfileScreen";
 import { Favourites } from "../screens/FavouritesScreen";
 import { FoodDetails } from "../screens/FoodDetailsScreen";
 import { Home } from "../screens/HomeScreen";
 import { Menu } from "../screens/MenuScreen";
 import { OrderConfirmation } from "../screens/OrderConfirmationScreen";
 import { Orders } from "../screens/OrdersScreen";
-import { EditProfile } from "../screens/EditProfileScreen";
+import { PasswordReset } from "../screens/PasswordResetScreen";
+import { PaymentReturn } from "../screens/PaymentReturnScreen";
 import { Profile } from "../screens/ProfileScreen";
 import { RootState } from "../store/index";
 import { s } from "../theme/styles";
@@ -296,7 +296,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
               }}
             >
               <Pressable onPress={admin}>
-                <T style={{ color: "#B8B7B1", fontSize: 12 }}>Staff access</T>
+                <T style={{ color: "#B8B7B1", fontSize: 16 }}>Administrator access</T>
               </Pressable>
             </View>
           </>
