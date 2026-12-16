@@ -74,7 +74,13 @@ export function MenuManager({
             />
 
             <View style={{ flex: 1, gap: 5 }}>
-              <T weight="semi" style={{ fontSize: 18 }}>
+              <T
+                weight="display"
+                style={{
+                  fontSize: 24,
+                  letterSpacing: 0.5,
+                }}
+              >
                 {food.name}
               </T>
 
