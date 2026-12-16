@@ -1,29 +1,38 @@
-import { ArrowUpRight } from "lucide-react-native";
+import { ReactNode } from "react";
 import { Pressable } from "react-native";
-import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Text-style action for secondary navigation and contextual links.
+// Reusable text-based admin action with optional icon support.
 export function Link({
   label,
   onPress,
+  icon,
 }: {
   label: string;
   onPress: () => void;
+  icon?: ReactNode;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
-      style={{
-        paddingVertical: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-      }}
+      style={({ pressed }) => [
+        {
+          paddingVertical: 8,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+        },
+        // Provide visual feedback during user interaction.
+        pressed && { opacity: 0.7 },
+      ]}
     >
+      {/* Maintain consistent typography across administrative actions. */}
       <T weight="medium">{label}</T>
-      <ArrowUpRight size={15} color={color.ink} />
+
+      {/* Render an icon only when explicitly provided. */}
+      {icon}
     </Pressable>
   );
 }

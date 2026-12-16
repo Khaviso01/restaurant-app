@@ -4,7 +4,7 @@ import {
   Menu as MenuIcon,
   Settings,
   ShoppingBag,
-  Utensils,
+  Utensils
 } from "lucide-react-native";
 import React from "react";
 import { Pressable, View } from "react-native";
@@ -15,7 +15,7 @@ import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 import { Logo } from "./Logo";
 
-// Responsive staff navigation keeps the active administrative section visible.
+// Define administrative navigation sections and their corresponding icons.
 export const tabs = [
   { id: "Overview", Icon: LayoutDashboard },
   { id: "Orders", Icon: ShoppingBag },
@@ -24,6 +24,7 @@ export const tabs = [
   { id: "Restaurant", Icon: Settings },
 ];
 
+// Responsive administrator sidebar with active section highlighting.
 export function Sidebar({
   wide,
   open,
@@ -45,6 +46,7 @@ export function Sidebar({
 }) {
   return (
     <>
+      {/* Display a compact header with a navigation toggle on smaller screens. */}
       {!wide && (
         <View
           style={[
@@ -59,6 +61,7 @@ export function Sidebar({
           ]}
         >
           <Logo />
+
           <Pressable
             accessibilityLabel="Admin navigation"
             onPress={() => setOpen((v) => !v)}
@@ -67,6 +70,8 @@ export function Sidebar({
           </Pressable>
         </View>
       )}
+
+      {/* Keep the sidebar visible on desktop and collapsible on mobile. */}
       {(wide || open) && (
         <View
           style={{
@@ -80,6 +85,8 @@ export function Sidebar({
           }}
         >
           {wide && <Logo />}
+
+          {/* Generate navigation items with visual feedback for the active section. */}
           {tabs.map(({ id, Icon }) => (
             <Pressable
               accessibilityRole="button"
@@ -95,6 +102,7 @@ export function Sidebar({
               }}
             >
               <Icon size={18} color={page === id ? "white" : color.muted} />
+
               <T
                 weight="medium"
                 style={{ color: page === id ? "white" : color.ink }}
@@ -103,11 +111,17 @@ export function Sidebar({
               </T>
             </Pressable>
           ))}
+
+          {/* Position account controls at the bottom of the desktop sidebar. */}
           {wide && <View style={{ flex: 1 }} />}
+
           <View style={{ gap: 8 }}>
             <Link label="Customer app" onPress={client} />
             <Link label="Sign out" onPress={logout} />
-            <T style={{ fontSize: 12, color: color.muted }}>{user.email}</T>
+
+            <T style={{ fontSize: 12, color: color.muted }}>
+              {user.email}
+            </T>
           </View>
         </View>
       )}
