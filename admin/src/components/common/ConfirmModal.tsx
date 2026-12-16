@@ -3,7 +3,7 @@ import { color } from "../../theme/tokens";
 import { Button } from "./Button";
 import { T } from "./Typography";
 
-// Shared modal: dismissing or cancelling never executes the destructive action.
+// Reusable confirmation modal that separates cancellation from explicit confirmation.
 export function ConfirmModal({
   visible,
   title,
@@ -35,11 +35,14 @@ export function ConfirmModal({
           backgroundColor: "rgba(18,18,18,.46)",
         }}
       >
+        {/* Allow dismissal through the backdrop without executing the action. */}
         <Pressable
           accessibilityLabel="Dismiss confirmation"
           onPress={onCancel}
           style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0 }}
         />
+
+        {/* Responsive dialog container with modal accessibility support. */}
         <View
           accessibilityViewIsModal
           style={{
@@ -51,10 +54,22 @@ export function ConfirmModal({
             gap: 14,
           }}
         >
-          <T weight="semi" style={{ fontSize: 23, letterSpacing: -0.6 }}>
+          <T
+            accessibilityRole="header"
+            weight="display"
+            style={{
+              fontSize: 28,
+              letterSpacing: 0.5,
+            }}
+          >
             {title}
           </T>
-          <T style={{ color: color.muted, lineHeight: 22 }}>{description}</T>
+
+          <T style={{ color: color.muted, lineHeight: 22 }}>
+            {description}
+          </T>
+
+          {/* Provide distinct cancellation and confirmation actions. */}
           <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
             <Button
               label="Cancel"
@@ -62,6 +77,7 @@ export function ConfirmModal({
               onPress={onCancel}
               style={{ flex: 1 }}
             />
+
             <Button
               label={confirmLabel}
               onPress={onConfirm}
