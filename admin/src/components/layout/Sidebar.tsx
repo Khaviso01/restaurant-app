@@ -1,6 +1,7 @@
 import {
   BarChart3,
   LayoutDashboard,
+  LogOut,
   Menu as MenuIcon,
   Settings,
   ShoppingBag,
@@ -121,8 +122,28 @@ export function Sidebar({
 
           <View style={{ gap: 8 }}>
             <Link label="Customer app" onPress={client} />
-            <Link label="Sign out" onPress={logout} />
 
+            {/* Distinguish the sign-out action using a red icon and text. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Sign out"
+              onPress={logout}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                paddingVertical: 10,
+                opacity: pressed ? 0.65 : 1,
+              })}
+            >
+              <LogOut size={20} color={color.red} />
+
+              <T weight="medium" style={{ color: color.red }}>
+                Sign out
+              </T>
+            </Pressable>
+
+            {/* Display the currently authenticated administrator's email. */}
             <T style={{ fontSize: 12, color: color.muted }}>
               {user.email}
             </T>
