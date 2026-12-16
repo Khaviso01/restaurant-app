@@ -1,10 +1,11 @@
+import { RefreshCw } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { ConfirmModal } from "../components/common/ConfirmModal";
-import { useToast } from "../components/common/Toast";
 import { ErrorBox } from "../components/common/ErrorMessage";
 import { Heading } from "../components/common/Heading";
 import { Link } from "../components/common/Link";
+import { useToast } from "../components/common/Toast";
 import { T } from "../components/common/Typography";
 import { Logo } from "../components/layout/Logo";
 import { Sidebar } from "../components/layout/Sidebar";
@@ -16,13 +17,13 @@ import { MenuManager } from "../screens/MenuScreen";
 import { OrderManager } from "../screens/OrdersScreen";
 import { RestaurantForm } from "../screens/RestaurantScreen";
 import {
+  confirmPayment,
   deleteFood,
   getDashboard,
   getOrders,
   saveFood,
   saveRestaurant,
   updateOrder,
-  confirmPayment,
 } from "../services/adminService";
 import { s } from "../theme/styles";
 import { color } from "../theme/tokens";
@@ -164,7 +165,11 @@ export function Admin({
           style={[s.row, { justifyContent: "space-between", flexWrap: "wrap" }]}
         >
           <T style={s.muted}>Workspace / {page}</T>
-          <Link label={loading ? "Loading…" : "Refresh"} onPress={load} />
+          <Link
+            label={loading ? "Loading…" : "Refresh"}
+            onPress={load}
+            icon={<RefreshCw size={16} color={color.ink} />}
+          />
         </View>
         <ErrorBox message={error} />
         {(page === "Overview" || page === "Analytics") && (
