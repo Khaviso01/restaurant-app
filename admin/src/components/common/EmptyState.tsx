@@ -18,7 +18,11 @@ export function Empty({
   return (
     <CardBox style={{ padding: 36, alignItems: "center", gap: 12 }}>
       <ShoppingBag size={34} color={color.muted} />
-      <T weight="semi" style={{ fontSize: 22, textAlign: "center" }}>
+      <T
+        accessibilityRole="header"
+        weight="display"
+        style={{ fontSize: 28, letterSpacing: 0.5 }}
+      >
         {title}
       </T>
       <T style={[s.muted, { textAlign: "center" }]}>{detail}</T>
