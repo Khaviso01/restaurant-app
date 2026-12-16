@@ -1,3 +1,4 @@
+import { BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue/400Regular";
 import {
   Geist_400Regular,
   Geist_500Medium,
@@ -13,8 +14,8 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Provider } from "react-redux";
 import { Button } from "../src/components/common/Button";
 import { ErrorBox } from "../src/components/common/ErrorMessage";
-import { ToastProvider } from "../src/components/common/Toast";
 import { LoadingState } from "../src/components/common/LoadingState";
+import { ToastProvider } from "../src/components/common/Toast";
 import { Logo } from "../src/components/layout/Logo";
 import { useSession } from "../src/hooks/useSession";
 import { Customer } from "../src/navigation/CustomerShell";
@@ -39,6 +40,7 @@ function CustomerLayout() {
     Geist_500Medium,
     Geist_600SemiBold,
     Geist_700Bold,
+    BebasNeue_400Regular,
   });
   // Restore the basket when the root customer layout first mounts.
   useEffect(() => {

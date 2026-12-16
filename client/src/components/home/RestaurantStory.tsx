@@ -63,10 +63,11 @@ export function RestaurantStory({ menu }: { menu: () => void }) {
           }}
         >
           <T
-            weight="semi"
+            accessibilityRole="header"
+            weight="display"
             style={{
-              fontSize: wide ? 32 : 26,
-              letterSpacing: -1.3,
+              fontSize: wide ? 44 : 36,
+              letterSpacing: 0.5,
             }}
           >
             Cooked with care, served with flavour.

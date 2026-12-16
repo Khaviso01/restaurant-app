@@ -1,17 +1,26 @@
 import { Text, TextProps } from "react-native";
 import { color, font } from "../../theme/tokens";
 
-// Apply the shared Geist font weights and default text colour.
+// Interface for supported typography variants and native text properties.
+interface TypographyProps extends TextProps {
+  weight?: keyof typeof font;
+}
+
+// Render text using the selected shared font family.
 export function T({
   style,
   weight = "regular",
   ...props
-}: TextProps & { weight?: keyof typeof font }) {
+}: TypographyProps) {
   return (
     <Text
       {...props}
       style={[
-        { fontFamily: font[weight], color: color.ink, fontSize: 14 },
+        {
+          fontFamily: font[weight],
+          color: color.ink,
+          fontSize: 14,
+        },
         style,
       ]}
     />

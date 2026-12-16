@@ -119,7 +119,7 @@ export const seedMenu = [
 }));
 export const restaurant = {
   name: "Feasts at K",
-  tagline: "Real food, made to feast.",
+  tagline: "REAL FOOD, MADE TO FEAST.",
   description:
     "Fresh ingredients, bold flavours and satisfying bites. Made fresh, served with care.",
   address: "Polokwane, South Africa",

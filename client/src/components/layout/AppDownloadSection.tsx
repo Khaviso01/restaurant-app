@@ -113,13 +113,13 @@ export function AppDownloadSection() {
           ]}
         >
           <T
-            weight="bold"
+            weight="display"
             accessibilityRole="header"
             style={{
               color: "#FFFFFF",
-              fontSize: wide ? 56 : width < 360 ? 34 : 40,
-              letterSpacing: -1.8,
-              lineHeight: wide ? 62 : width < 360 ? 40 : 46,
+              fontSize: wide ? 64 : width < 360 ? 38 : 46,
+              letterSpacing: 0.5,
+              lineHeight: wide ? 66 : width < 360 ? 42 : 48,
             }}
           >
             Your next feast.{"\n"}In your pocket.

@@ -59,11 +59,11 @@ export function HowItWorks() {
         <View style={[s.container, styles.content]}>
           <T
             accessibilityRole="header"
-            weight="semi"
+            weight="display"
             style={{
               color: cream,
-              fontSize: wide ? 30 : 25,
-              letterSpacing: -1.2,
+              fontSize: wide ? 36 : 30,
+              letterSpacing: 0.5,
             }}
           >
             How it works
