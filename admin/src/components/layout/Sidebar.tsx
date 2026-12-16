@@ -104,8 +104,12 @@ export function Sidebar({
               <Icon size={18} color={page === id ? "white" : color.muted} />
 
               <T
-                weight="medium"
-                style={{ color: page === id ? "white" : color.ink }}
+                weight="display"
+                style={{
+                  color: page === id ? "white" : color.ink,
+                  fontSize: 20,
+                  letterSpacing: 0.5,
+                }}
               >
                 {id}
               </T>
