@@ -9,9 +9,11 @@ export const color = {
   red: "#B32332",
 };
 
+// Shared font families for the admin workspace.
 export const font = {
   regular: "Geist_400Regular",
   medium: "Geist_500Medium",
   semi: "Geist_600SemiBold",
   bold: "Geist_700Bold",
+  display: "BebasNeue_400Regular",
 };

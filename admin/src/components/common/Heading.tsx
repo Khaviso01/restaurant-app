@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { s } from "../../theme/styles";
 import { T } from "./Typography";
 
-// Shared section heading: title, optional description, and optional action.
+// Reusable admin heading with optional description and action.
 export function Heading({
   title,
   subtitle,
@@ -25,13 +25,20 @@ export function Heading({
         }}
       >
         <T
-          weight="semi"
-          style={{ fontSize: 30, letterSpacing: -1.4, flexShrink: 1 }}
+          accessibilityRole="header"
+          weight="display"
+          style={{
+            fontSize: 36,
+            letterSpacing: 0.5,
+            flexShrink: 1,
+          }}
         >
           {title}
         </T>
+
         {action}
       </View>
+
       {subtitle && <T style={s.muted}>{subtitle}</T>}
     </View>
   );

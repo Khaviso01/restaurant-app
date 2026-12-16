@@ -1,3 +1,4 @@
+import { BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue/400Regular";
 import {
   Geist_400Regular,
   Geist_500Medium,
@@ -20,11 +21,13 @@ import { color } from "./theme/tokens";
 function Workspace() {
   const session = useSession();
   // Load the Geist font family before rendering the dashboard typography.
+  // Load Geist for general text and Bebas Neue for display headings.
   const [loaded, fontError] = useFonts({
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
     Geist_700Bold,
+    BebasNeue_400Regular,
   });
   // Display startup recovery until the shared catalogue and session are available.
   if (!session.ready || !session.catalog || (!loaded && !fontError)) {
