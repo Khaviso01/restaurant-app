@@ -11,10 +11,10 @@ import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 import { Logo } from "./Logo";
 
-// Primary navigation stays the same on desktop and mobile.
+// Shared primary navigation items across desktop and mobile layouts.
 const navItems = ["Home", "Menu"];
 
-// Header icon controls and cart count share a consistent visual treatment.
+// Reusable styling for header controls and the cart quantity badge.
 export const styles = StyleSheet.create({
   iconButton: {
     height: 40,
@@ -38,6 +38,7 @@ export const styles = StyleSheet.create({
   },
 });
 
+// Responsive customer header with navigation, search, cart and account access.
 export function Header({
   page,
   count,
@@ -56,8 +57,10 @@ export function Header({
   requireUser: Navigate;
 }) {
   const { wide } = useLayout();
-  // Track the mobile menu separately from the permanently visible desktop navigation.
+
+  // Manage the collapsible navigation menu on smaller screens.
   const [mobileNav, setMobileNav] = useState(false);
+
   return (
     <View
       style={{
@@ -75,6 +78,8 @@ export function Header({
         >
           <Logo />
         </Pressable>
+
+        {/* Display desktop navigation with active page highlighting. */}
         {wide ? (
           <View style={[s.row, { gap: 27 }]}>
             {navItems.map((n) => (
@@ -97,6 +102,7 @@ export function Header({
             ))}
           </View>
         ) : null}
+
         <View style={s.row}>
           <Pressable
             accessibilityLabel="Search menu"
@@ -105,18 +111,23 @@ export function Header({
           >
             <Search size={19} color={color.ink} />
           </Pressable>
+
+          {/* Display the current cart quantity when items are present. */}
           <Pressable
             accessibilityLabel={"Cart, " + count + " items"}
             onPress={() => go("cart")}
             style={styles.iconButton}
           >
             <ShoppingBag size={19} color={color.ink} />
+
             {count > 0 && (
               <View style={styles.count}>
                 <T style={{ color: "white", fontSize: 10 }}>{count}</T>
               </View>
             )}
           </Pressable>
+
+          {/* Switch between desktop account access and mobile navigation controls. */}
           {wide ? (
             <Button
               label={user ? "My account" : "Sign in"}
@@ -133,6 +144,8 @@ export function Header({
           )}
         </View>
       </View>
+
+      {/* Render mobile navigation and collapse it after selecting a destination. */}
       {mobileNav && !wide && (
         <View style={{ paddingTop: 12, gap: 8 }}>
           {navItems.map((n) => (
