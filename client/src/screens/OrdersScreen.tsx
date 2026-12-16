@@ -1,5 +1,4 @@
 import React, { useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { Button } from "../components/common/Button";
 import { Empty } from "../components/common/EmptyState";
@@ -80,7 +79,6 @@ export function Orders({ token, go }: { token: string; go: Navigate }) {
         onPress={() => go("profile")}
         style={[s.row, { alignSelf: "flex-start", minHeight: 40 }]}
       >
-        <ArrowLeft size={18} color={color.ink} />
         <T weight="medium">Back to profile</T>
       </Pressable>
       <Heading

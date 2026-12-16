@@ -57,6 +57,8 @@ export function Customer(props: React.PropsWithChildren<Props>) {
   const { catalog, user, token, page, go, onAuth, onUser, logout, admin } =
     props;
   const { wide } = useLayout();
+  // Track the actual viewport available to the full-bleed homepage hero.
+  const [heroViewportHeight, setHeroViewportHeight] = useState(0);
   const cart = useSelector((state: RootState) => state.cart);
   // Keep menu filters, selected meals and checkout destination alive across route changes.
   const [category, setCategory] = useState("All"),
@@ -153,7 +155,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
   };
   // Map route names to reusable screens with shared catalogue and navigation callbacks.
   const screens: Record<string, React.ReactNode> = {
-    home: <Home catalog={catalog} menu={menu} showFood={showFood} />,
+    home: <Home catalog={catalog} menu={menu} showFood={showFood} heroHeight={heroViewportHeight} />,
     menu: (
       <Menu
         catalog={catalog}
@@ -265,6 +267,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
         requireUser={requireUser}
       />
       <ScrollView
+        onLayout={({ nativeEvent }) => setHeroViewportHeight(nativeEvent.layout.height)}
         key={page}
         style={{
           flex: 1,
@@ -293,7 +296,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
               }}
             >
               <Pressable onPress={admin}>
-                <T style={{ color: "#B8B7B1", fontSize: 12 }}>Staff access ↗</T>
+                <T style={{ color: "#B8B7B1", fontSize: 12 }}>Staff access</T>
               </Pressable>
             </View>
           </>

@@ -35,7 +35,7 @@ export function CartItem({
           style={{ width: 100, height: 100, aspectRatio: 1 }}
         />
         <View style={{ flex: 1, gap: 6 }}>
-          <T weight="semi" style={{ fontSize: 18 }}>
+          <T weight="display" style={{ fontSize: 22 }}>
             {l.food.name}
           </T>
           <T style={{ color: color.muted, fontSize: 12 }}>

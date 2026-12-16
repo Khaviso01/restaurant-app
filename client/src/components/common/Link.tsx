@@ -1,29 +1,39 @@
-import { ArrowUpRight } from "lucide-react-native";
 import { Pressable } from "react-native";
 import { color } from "../../theme/tokens";
 import { T } from "./Typography";
 
-// Text-style action for secondary navigation and contextual links.
+// Text-only navigation action with an optional display font.
 export function Link({
   label,
   onPress,
+  display = false,
+  textColor = color.ink,
 }: {
   label: string;
   onPress: () => void;
+  display?: boolean;
+  textColor?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
-      style={{
-        paddingVertical: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-      }}
+      style={({ pressed }) => [
+        { paddingVertical: 8, flexDirection: "row", alignItems: "center" },
+        pressed && { opacity: 0.7 },
+      ]}
     >
-      <T weight="medium">{label}</T>
-      <ArrowUpRight size={15} color={color.ink} />
+      <T
+        weight={display ? "display" : "medium"}
+        style={{
+          color: textColor,
+          fontSize: display ? 20 : 14,
+          letterSpacing: display ? 0.5 : 0,
+        }}
+      >
+        {label}
+      </T>
     </Pressable>
   );
 }

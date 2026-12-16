@@ -1,9 +1,4 @@
-import {
-  PackageCheck,
-  Search,
-  ShoppingBag,
-  Truck,
-} from "lucide-react-native";
+import { PackageCheck, Search, ShoppingBag, Truck } from "lucide-react-native";
 import { Image, StyleSheet, View } from "react-native";
 import { useLayout } from "../../hooks/useLayout";
 import { s } from "../../theme/styles";
@@ -76,30 +71,24 @@ export function HowItWorks() {
                 style={[
                   styles.tile,
                   {
-                    width: wide
-                      ? "23%"
-                      : width < 360
-                        ? "100%"
-                        : "46%",
+                    width: wide ? "23%" : width < 360 ? "100%" : "46%",
                   },
                 ]}
               >
                 <Icon color={cream} size={25} />
 
                 <T
-                  weight="medium"
+                  weight="display"
                   style={{
                     color: cream,
-                    fontSize: 16,
+                    fontSize: 20,
                     textAlign: "center",
                   }}
                 >
                   {title}
                 </T>
 
-                <T style={styles.description}>
-                  {desc}
-                </T>
+                <T style={styles.description}>{desc}</T>
               </View>
             ))}
           </View>
@@ -110,7 +99,7 @@ export function HowItWorks() {
 }
 
 const styles = StyleSheet.create({
-  // Extend the photograph across the entire section.
+  // Keep the photograph full-bleed and outside the bounded content grid.
   section: {
     width: "100%",
     position: "relative",
@@ -130,7 +119,6 @@ const styles = StyleSheet.create({
     gap: 20,
   },
 
-  // Allow the cards to wrap across smaller screens.
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

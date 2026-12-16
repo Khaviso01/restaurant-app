@@ -113,8 +113,9 @@ export function PaymentReturn({
           <ShieldCheck size={30} color={color.green} />
         </View>
         <T
-          weight="bold"
-          style={{ fontSize: 29, textAlign: "center", letterSpacing: -1 }}
+          accessibilityRole="header"
+          weight="display"
+          style={{ fontSize: 36, textAlign: "center", letterSpacing: 0.5 }}
         >
           {busy
             ? "Verifying your payment"

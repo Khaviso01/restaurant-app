@@ -92,9 +92,9 @@ export function ProfileSettingsForm({
       <View style={{ gap: 7 }}>
         {wide && (
           <T
-            weight="semi"
+            weight="display"
             accessibilityRole="header"
-            style={{ fontSize: 26, letterSpacing: -1 }}
+            style={{ fontSize: 32, letterSpacing: 0.5 }}
           >
             {accountSections[section].title}
           </T>

@@ -94,7 +94,7 @@ export function Cart({
             ))}
             {confirm ? (
               <CardBox>
-                <T weight="semi">Remove all items from the cart?</T>
+                <T accessibilityRole="header" weight="display" style={{ fontSize: 24 }}>Remove all items from the cart?</T>
                 <View style={s.row}>
                   <Button
                     label="Cancel"

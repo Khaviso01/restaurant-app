@@ -1,11 +1,6 @@
 import { ArrowRight } from "lucide-react-native";
 import { useState } from "react";
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { useLayout } from "../../hooks/useLayout";
 import { Catalog, Food } from "../../types/models";
 import { Button } from "../common/Button";
@@ -19,7 +14,7 @@ const heroColor = {
 
 const heroBurger = require("../../../assets/hero-burger.png");
 
-// Render the hero content over the shared homepage background.
+// Render the foreground only; HomeScreen owns the continuous background photograph.
 export function HeroSection({
   catalog,
   menu,
@@ -32,47 +27,35 @@ export function HeroSection({
   const { wide, tablet, width } = useLayout();
   const [measuredWidth, setMeasuredWidth] = useState(0);
 
-  // Calculate responsive spacing and available content width.
+  // Keep the foreground aligned with the site's 1200px content grid.
+  // The background itself is not constrained by the content grid.
   const inset = width < 380 ? 20 : 24;
   const gap = wide ? 36 : 8;
-
-  const contentWidth = Math.max(
-    1,
-    Math.min(width - inset * 2, 1200),
-  );
-
+  const contentWidth = Math.max(1, Math.min(width - inset * 2, 1200));
   const estimatedWidth = wide
     ? (contentWidth - gap) / 2
     : Math.min(contentWidth, 520);
+  const frameWidth = Math.max(1, measuredWidth || estimatedWidth);
+  const frameHeight = Math.round(frameWidth * (wide ? 0.94 : 0.90));
 
-  const frameWidth = Math.max(
-    1,
-    measuredWidth || estimatedWidth,
-  );
-
-  const frameHeight = Math.round(
-    frameWidth * (wide ? 0.94 : 0.9),
-  );
-
-  // Resize and position the transparent burger without stretching the image.
+  // The supplied burger PNG is portrait with substantial transparent margins.
+  // Enlarge it inside a bounded frame and position the visible food at the centre.
   const imageWidth = frameWidth * 1.14;
   const imageHeight = imageWidth * 1.5;
   const imageLeft = (frameWidth - imageWidth) / 2;
   const imageTop = frameHeight * 0.5 - imageHeight * 0.563;
 
-  // Find the corresponding menu item for the featured burger.
-  const burger = catalog.menu.find(
-    (food) => food.image === "burger",
-  );
+  // Only link the burger artwork to its matching available menu item.
+  // If it is unavailable, the hero still promotes the menu through Order now.
+  const burger = catalog.menu.find((food) => food.image === "burger");
 
-  // Adjust the heading size across desktop, tablet and mobile screens.
   const headingSize = wide
-    ? Math.min(72, Math.max(48, width * 0.052))
+    ? Math.min(86, Math.max(60, width * 0.062))
     : tablet
-      ? 58
+      ? 68
       : width < 380
-        ? 36
-        : 44;
+        ? 44
+        : 54;
 
   return (
     <View
@@ -100,16 +83,16 @@ export function HeroSection({
       >
         <T
           accessibilityRole="header"
-          weight="semi"
+          weight="display"
           style={{
             color: heroColor.cream,
             fontSize: headingSize,
             lineHeight: headingSize * 1.05,
-            letterSpacing: headingSize * -0.058,
+            letterSpacing: 0.5,
             maxWidth: 560,
           }}
         >
-          {catalog.restaurant.tagline}
+          {catalog.restaurant.tagline.toUpperCase()}
         </T>
 
         <T
@@ -127,12 +110,7 @@ export function HeroSection({
           label="Order now"
           onPress={() => menu()}
           secondary
-          icon={
-            <ArrowRight
-              size={18}
-              color={heroColor.base}
-            />
-          }
+          icon={<ArrowRight size={18} color={heroColor.base} />}
           style={{
             alignSelf: "flex-start",
             backgroundColor: heroColor.cream,
@@ -160,9 +138,7 @@ export function HeroSection({
           testID="hero-food-frame"
           accessibilityRole={burger ? "button" : "image"}
           accessibilityLabel={
-            burger
-              ? "View " + burger.name
-              : "Feasts at K burger"
+            burger ? "View " + burger.name : "Feasts at K burger"
           }
           disabled={!burger}
           onPress={() => {
@@ -170,16 +146,14 @@ export function HeroSection({
           }}
           style={({ pressed }) => [
             styles.foodFrame,
-            {
-              height: frameHeight,
-              opacity: pressed && burger ? 0.92 : 1,
-            },
+            { height: frameHeight, opacity: pressed && burger ? 0.92 : 1 },
           ]}
         >
           <Image
             source={heroBurger}
             accessible={false}
             resizeMode="contain"
+            // Keep the transparent image in front of the background at full opacity.
             style={{
               position: "absolute",
               width: imageWidth,
@@ -195,7 +169,7 @@ export function HeroSection({
 }
 
 const styles = StyleSheet.create({
-  // Centre the foreground content without restricting the background image.
+  // The foreground width is bounded while the homepage background remains full-bleed.
   content: {
     width: "100%",
     maxWidth: 1248,
@@ -203,13 +177,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-
   copy: {
     minWidth: 0,
     justifyContent: "center",
   },
-
-  // Keep the foreground burger within its responsive image area.
   foodFrame: {
     width: "100%",
     position: "relative",

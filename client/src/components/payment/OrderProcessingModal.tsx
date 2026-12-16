@@ -72,8 +72,9 @@ export function OrderProcessingModal({
               <ActivityIndicator size="large" color={orderAccent} />
             </View>
             <T
-              weight="semi"
-              style={{ fontSize: 21, letterSpacing: -0.6, textAlign: "center" }}
+              accessibilityRole="header"
+              weight="display"
+              style={{ fontSize: 27, letterSpacing: 0.5, textAlign: "center" }}
             >
               {paystack ? "Opening secure checkout" : "Placing your order"}
             </T>

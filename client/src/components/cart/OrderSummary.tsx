@@ -13,7 +13,7 @@ export function Summary({
 }: React.PropsWithChildren<{ subtotal: number; fee: number }>) {
   return (
     <CardBox>
-      <T weight="semi" style={{ fontSize: 23, letterSpacing: -0.8 }}>
+      <T accessibilityRole="header" weight="display" style={{ fontSize: 28, letterSpacing: 0.5 }}>
         Order summary
       </T>
       <View style={[s.row, { justifyContent: "space-between" }]}>

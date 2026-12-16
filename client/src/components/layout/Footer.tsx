@@ -42,7 +42,7 @@ export function Footer({
           </View>
           <View style={{ flexDirection: "row", gap: 36, flexWrap: "wrap" }}>
             <View style={{ gap: 10 }}>
-              <T weight="semi" style={{ color: "white" }}>
+              <T accessibilityRole="header" weight="display" style={{ color: "white", fontSize: 20 }}>
                 Explore
               </T>
               {["Home", "Menu", "Cart"].map((n) => (
@@ -52,7 +52,7 @@ export function Footer({
               ))}
             </View>
             <View style={{ gap: 10, maxWidth: 220 }}>
-              <T weight="semi" style={{ color: "white" }}>
+              <T accessibilityRole="header" weight="display" style={{ color: "white", fontSize: 20 }}>
                 Visit us
               </T>
               <T style={{ color: "#B8B7B1" }}>{restaurant.address}</T>
@@ -68,11 +68,11 @@ export function Footer({
           © {new Date().getFullYear()} {restaurant.name}. Made for good food.
         </T>
         <T
-          weight="bold"
+          weight="display"
           style={{
             color: "#fff",
             fontSize: Math.min(width * 0.115, 128),
-            letterSpacing: -Math.min(width * 0.006, 6),
+            letterSpacing: 0.5,
           }}
         >
           {restaurant.name.toUpperCase()}.

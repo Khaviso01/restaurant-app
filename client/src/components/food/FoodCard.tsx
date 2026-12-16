@@ -51,13 +51,13 @@ export function FoodCard({
         />
         <View style={{ gap: 6, padding: compact ? 5 : 10, paddingBottom: 0 }}>
           <T
-            weight="semi"
+            weight="display"
             numberOfLines={titleLines}
             style={{
-              fontSize: compact ? 14 : 16,
-              lineHeight: compact ? 18 : 20,
-              height: (compact ? 18 : 20) * titleLines,
-              letterSpacing: -0.4,
+              fontSize: compact ? 18 : 21,
+              lineHeight: compact ? 22 : 25,
+              height: (compact ? 22 : 25) * titleLines,
+              letterSpacing: 0.25,
             }}
           >
             {food.name}

@@ -37,7 +37,7 @@ export function ProfileHeader({
       >
         <ArrowLeft size={22} color={color.ink} />
       </Pressable>
-      <T weight="semi" style={{ fontSize: 18, letterSpacing: -0.4, flex: 1, textAlign: "center" }}>
+      <T accessibilityRole="header" weight="display" style={{ fontSize: 24, letterSpacing: 0.5, flex: 1, textAlign: "center" }}>
         {title}
       </T>
       <View style={{ width: 40 }} />

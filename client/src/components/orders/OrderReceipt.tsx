@@ -17,8 +17,9 @@ export function OrderReceipt({ order }: { order: Order }) {
     <View style={{ gap: tablet ? 14 : 10 }} testID="confirmation-receipt">
       <View style={[s.row, { justifyContent: "space-between" }]}>
         <T
-          weight="semi"
-          style={{ fontSize: 21, letterSpacing: -0.6, flexShrink: 1 }}
+          accessibilityRole="header"
+          weight="display"
+          style={{ fontSize: 27, letterSpacing: 0.5, flexShrink: 1 }}
         >
           Order summary
         </T>
@@ -82,7 +83,7 @@ export function OrderReceipt({ order }: { order: Order }) {
         >
           <MapPin size={19} color={color.muted} />
           <View style={{ flex: 1, gap: 4 }}>
-            <T weight="medium">Delivery address</T>
+            <T weight="display" style={{ fontSize: 20 }}>Delivery address</T>
             <T style={{ fontSize: 13, lineHeight: 19, color: color.muted }}>
               {order.address}
             </T>
@@ -98,7 +99,7 @@ export function OrderReceipt({ order }: { order: Order }) {
         >
           <CreditCard size={19} color={color.muted} />
           <View style={{ flex: 1, gap: 4 }}>
-            <T weight="medium">Payment method</T>
+            <T weight="display" style={{ fontSize: 20 }}>Payment method</T>
             <T style={{ fontSize: 13, lineHeight: 19, color: color.muted }}>
               {paymentLabel(order.payment)}
             </T>

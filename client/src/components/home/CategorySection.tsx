@@ -1,21 +1,15 @@
-import {
-  ArrowUpRight,
-  Utensils,
-} from "lucide-react-native";
-import {
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Utensils } from "lucide-react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { categoryIcons } from "../../constants/categories";
 import { useLayout } from "../../hooks/useLayout";
 import { Catalog } from "../../types/models";
+import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 
 const cream = "#FFF5E6";
 const mutedCream = "#E3D9CD";
 
-// Display food categories over the shared homepage background.
+// Keep the category grid inside the shared photographic background.
 export function CategorySection({
   catalog,
   menu,
@@ -25,48 +19,36 @@ export function CategorySection({
 }) {
   const { wide, tablet } = useLayout();
 
-  // Extract unique categories from the available menu items.
-  const cats = [
-    ...new Set(catalog.menu.map((food) => food.category)),
-  ];
+  // Derive the available categories and counts directly from the menu.
+  const cats = [...new Set(catalog.menu.map((food) => food.category))];
 
   return (
     <View style={styles.section}>
       <View style={styles.heading}>
         <T
           accessibilityRole="header"
-          weight="semi"
+          weight="display"
           style={{
             color: cream,
-            fontSize: wide ? 30 : 25,
-            letterSpacing: -1.2,
+            fontSize: wide ? 36 : 30,
+            letterSpacing: 0.5,
             flexShrink: 1,
           }}
         >
           Browse by food type
         </T>
-
-        <Pressable
-          accessibilityRole="button"
+        <Link
+          label="See full menu"
           onPress={() => menu()}
-          style={styles.menuLink}
-        >
-          <T weight="medium" style={{ color: cream }}>
-            See full menu
-          </T>
-
-          <ArrowUpRight size={16} color={cream} />
-        </Pressable>
+          display
+          textColor={cream}
+        />
       </View>
 
       <View style={styles.grid}>
         {cats.map((category) => {
           const Icon = categoryIcons[category] || Utensils;
-
-          // Calculate the number of available meals in each category.
-          const count = catalog.menu.filter(
-            (food) => food.category === category,
-          ).length;
+          const count = catalog.menu.filter((food) => food.category === category).length;
 
           return (
             <Pressable
@@ -77,12 +59,8 @@ export function CategorySection({
               style={({ pressed }) => [
                 styles.tile,
                 {
-                  width: wide
-                    ? "15.7%"
-                    : tablet
-                      ? "30%"
-                      : "47%",
-
+                  // Preserve two, three or six columns across supported layouts.
+                  width: wide ? "15.7%" : tablet ? "30%" : "47%",
                   backgroundColor: pressed
                     ? "rgba(255, 245, 230, 0.18)"
                     : "rgba(19, 14, 10, 0.32)",
@@ -90,20 +68,8 @@ export function CategorySection({
               ]}
             >
               <Icon color={cream} size={25} />
-
-              <T
-                weight="medium"
-                style={{ color: cream }}
-              >
-                {category}
-              </T>
-
-              <T
-                style={{
-                  fontSize: 12,
-                  color: mutedCream,
-                }}
-              >
+              <T weight="display" style={{ color: cream, fontSize: 20 }}>{category}</T>
+              <T style={{ fontSize: 12, color: mutedCream }}>
                 {count} available
               </T>
             </Pressable>
@@ -115,11 +81,7 @@ export function CategorySection({
 }
 
 const styles = StyleSheet.create({
-  section: {
-    backgroundColor: "transparent",
-    gap: 16,
-  },
-
+  section: { backgroundColor: "transparent", gap: 16 },
   heading: {
     flexDirection: "row",
     alignItems: "center",
@@ -127,23 +89,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
   },
-
-  menuLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 8,
-  },
-
-  // Allow category tiles to wrap responsively on smaller screens.
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-  },
-
-  // Use translucent tiles to keep the background photograph visible.
-  // Display borderless translucent category tiles.
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  // Translucent tiles reveal the same photo underneath instead of using white cards.
   tile: {
     borderRadius: 14,
     alignItems: "center",

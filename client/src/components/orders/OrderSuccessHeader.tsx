@@ -42,10 +42,10 @@ export function OrderSuccessHeader({ order }: { order: Order }) {
       </View>
       <T
         accessibilityRole="header"
-        weight="bold"
+        weight="display"
         style={{
-          fontSize: wide ? 36 : 28,
-          letterSpacing: -1.2,
+          fontSize: wide ? 44 : 34,
+          letterSpacing: 0.5,
           textAlign: "center",
         }}
       >

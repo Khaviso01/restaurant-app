@@ -17,7 +17,7 @@ export function ModifierSelector({
 }) {
   return (
     <View style={{ gap: 9, marginBottom: 12 }}>
-      <T weight="semi" style={{ fontSize: 17 }}>
+      <T accessibilityRole="header" weight="display" style={{ fontSize: 22 }}>
         {g.name}
       </T>
       <T style={{ fontSize: 12, color: color.muted }}>

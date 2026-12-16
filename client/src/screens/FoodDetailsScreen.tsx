@@ -93,7 +93,7 @@ export function FoodDetails({
           }}
         >
           <ImageFood food={food.image} style={{ aspectRatio: 1.15 }} />
-          <T weight="semi" style={{ fontSize: 38, letterSpacing: -2 }}>
+          <T accessibilityRole="header" weight="display" style={{ fontSize: 44, letterSpacing: 0.5 }}>
             {food.name}
           </T>
           <T weight="semi" style={{ fontSize: 23 }}>
@@ -127,7 +127,7 @@ export function FoodDetails({
             ))}
             <View style={s.line} />
             <View style={[s.row, { justifyContent: "space-between" }]}>
-              <T weight="semi">Quantity</T>
+              <T weight="display" style={{ fontSize: 20 }}>Quantity</T>
               <Stepper value={qty} onChange={setQty} />
             </View>
             <Button

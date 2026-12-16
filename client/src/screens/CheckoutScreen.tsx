@@ -243,7 +243,7 @@ export function Checkout({
           <CardBox>
             <View style={s.row}>
               <MapPin size={23} color={color.ink} />
-              <T weight="semi" style={{ fontSize: 20 }}>
+              <T accessibilityRole="header" weight="display" style={{ fontSize: 25 }}>
                 Delivery details
               </T>
             </View>
@@ -264,7 +264,7 @@ export function Checkout({
           <CardBox>
             <View style={s.row}>
               <Banknote size={24} color={color.ink} />
-              <T weight="semi" style={{ fontSize: 20 }}>
+              <T accessibilityRole="header" weight="display" style={{ fontSize: 25 }}>
                 Payment
               </T>
             </View>
@@ -338,7 +338,7 @@ export function Checkout({
             <ErrorBox message={error} />
             {pending ? (
               <View style={{ gap: 9 }}>
-                <T weight="semi">Payment awaiting confirmation</T>
+                <T weight="display" style={{ fontSize: 20 }}>Payment awaiting confirmation</T>
                 <T style={s.muted}>
                   Your original checkout for {money(pending.total)} is still
                   open. Complete or verify it before placing another order.

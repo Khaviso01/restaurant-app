@@ -16,7 +16,7 @@ export function CardPicker({
 }) {
   return (
     <View style={{ gap: 8 }}>
-      <T weight="semi">Payment method (test only)</T>
+      <T accessibilityRole="header" weight="display" style={{ fontSize: 20 }}>Payment method (test only)</T>
       <T style={s.muted}>
         Select a test card. No money is charged and no real card information is
         needed.

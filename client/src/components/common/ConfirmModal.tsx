@@ -51,7 +51,7 @@ export function ConfirmModal({
             gap: 14,
           }}
         >
-          <T weight="semi" style={{ fontSize: 23, letterSpacing: -0.6 }}>
+          <T accessibilityRole="header" weight="display" style={{ fontSize: 28, letterSpacing: 0.5 }}>
             {title}
           </T>
           <T style={{ color: color.muted, lineHeight: 22 }}>{description}</T>

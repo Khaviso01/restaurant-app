@@ -1,9 +1,4 @@
-import {
-  Image,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Heading } from "../components/common/Heading";
 import { Link } from "../components/common/Link";
 import { FoodGrid } from "../components/food/FoodGrid";
@@ -17,7 +12,7 @@ import { Catalog, Food } from "../types/models";
 
 const homeBackground = require("../../assets/hero-bg-image.jpg");
 
-// Render the homepage with a shared background for the hero and food categories.
+// Both the hero and food categories belong to one uninterrupted background.
 export function Home({
   catalog,
   menu,
@@ -32,11 +27,9 @@ export function Home({
   const { wide } = useLayout();
   const { height } = useWindowDimensions();
 
-  // Calculate the available screen height while accounting for navigation.
-  const minimumHeight = Math.max(
-    0,
-    heroHeight || height - (wide ? 76 : 120),
-  );
+  // Use the measured scroll viewport when available; otherwise use the window
+  // height minus navigation. Taller content can always grow beyond this minimum.
+  const minimumHeight = Math.max(0, heroHeight || height - (wide ? 76 : 120));
 
   return (
     <>
@@ -51,21 +44,11 @@ export function Home({
           style={styles.backgroundImage}
         />
 
-        <HeroSection
-          catalog={catalog}
-          menu={menu}
-          showFood={showFood}
-        />
+        <HeroSection catalog={catalog} menu={menu} showFood={showFood} />
 
         <View
           testID="hero-categories"
-          style={[
-            s.section,
-            {
-              paddingTop: wide ? 14 : 12,
-              paddingBottom: 32,
-            },
-          ]}
+          style={[s.section, { paddingTop: wide ? 14 : 12, paddingBottom: 32 }]}
         >
           <View style={s.container}>
             <CategorySection catalog={catalog} menu={menu} />
@@ -74,32 +57,16 @@ export function Home({
       </View>
 
       <View
-        style={[
-          s.section,
-          {
-            backgroundColor: "#fff",
-            paddingVertical: 44,
-          },
-        ]}
+        style={[s.section, { backgroundColor: "#fff", paddingVertical: 44 }]}
       >
         <View style={s.container}>
           <Heading
             title="Today's menu"
-            action={
-              <Link
-                label="Full menu"
-                onPress={() => menu()}
-              />
-            }
+            action={<Link label="Full menu" onPress={() => menu()} display />}
           />
-
-          <FoodGrid
-            items={catalog.menu.slice(0, 4)}
-            showFood={showFood}
-          />
+          <FoodGrid items={catalog.menu.slice(0, 4)} showFood={showFood} />
         </View>
       </View>
-
       <HowItWorks />
       <RestaurantStory menu={() => menu()} />
     </>
@@ -107,7 +74,7 @@ export function Home({
 }
 
 const styles = StyleSheet.create({
-  // Extend the background across the entire page width without card styling.
+  // This wrapper spans the page from edge to edge, with no padding or rounded corners.
   upperHome: {
     width: "100%",
     position: "relative",
@@ -116,8 +83,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     justifyContent: "center",
   },
-
-  // Cover both sections with one image and maintain readable text contrast.
+  // Tone the photograph for contrast without creating an opaque layer over the food.
   backgroundImage: {
     ...StyleSheet.absoluteFillObject,
     width: "100%",
