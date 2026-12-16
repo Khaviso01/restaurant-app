@@ -45,6 +45,8 @@ test("migration preserves users and orders, excludes demo accounts and sessions,
       123,
     );
     await source.run("INSERT INTO menu (id,data) VALUES (?,?)", "burger", "{}");
+    const imageBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    await source.run("INSERT INTO menu_images (id,mime,bytes) VALUES (?,?,?)", "photo", "image/png", imageBytes);
     await source.run("INSERT INTO settings VALUES (1,?)", "{}");
     await source.run(
       "INSERT INTO orders VALUES (?,?,?,?)",
@@ -76,10 +78,12 @@ test("migration preserves users and orders, excludes demo accounts and sessions,
     assert.deepEqual(await copySqliteToEmptyDatabase(path, target), {
       users: 1,
       menu: 1,
+      images: 1,
       settings: 1,
       orders: 1,
       favourites: 1,
     });
+    assert.deepEqual(Buffer.from((await target.get("SELECT bytes FROM menu_images WHERE id=?", "photo")).bytes), imageBytes);
     assert.equal((await target.get("SELECT id FROM users")).id, "real");
     assert.equal(
       (await target.get("SELECT order_id FROM favourites")).order_id,

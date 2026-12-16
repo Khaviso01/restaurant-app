@@ -15,6 +15,7 @@ import {
   startOutbox,
 } from "./email.mjs";
 import { openDatabase, ensureSchema } from "./database.mjs";
+import { IMAGE_ROUTE, MAX_MENU_BODY_BYTES, decodeMenuImage, storeMenuImage } from "./menu-images.mjs";
 import {
   randomUUID,
   randomBytes,
@@ -346,9 +347,9 @@ export async function createServer({
       !["burger", "chicken", "pizza", "fries", "brownie", "shake"].includes(
         image,
       ) &&
-      !/^https:\/\//i.test(image)
+      !/^https:\/\//i.test(image) && !IMAGE_ROUTE.test(image)
     )
-      fail(400, "Use a built-in image or HTTPS image URL.");
+      fail(400, "Choose a valid food image.");
     return {
       id,
       name: text(input.name, "food name", 100),
@@ -359,6 +360,28 @@ export async function createServer({
       available: input.available !== false,
       groups: clean,
     };
+  }
+  // Save the image and menu item atomically; failed edits never leave orphan uploads.
+  async function saveMenuItem(body, id, update = false) {
+    const uploaded = body.imageUpload === undefined ? null : decodeMenuImage(body.imageUpload);
+    const item = validateItem({ ...body, image: uploaded?.path || body.image }, id);
+    return db.transaction(async (tx) => {
+      if (uploaded) {
+        await storeMenuImage(tx, uploaded);
+      } else {
+        const imageId = IMAGE_ROUTE.exec(item.image)?.[1];
+        if (imageId && !(await tx.get("SELECT 1 FROM menu_images WHERE id=?", imageId)))
+          fail(400, "Food image not found. Choose the image again.");
+      }
+      if (update) {
+        const result = await tx.run("UPDATE menu SET data=? WHERE id=?", JSON.stringify(item), id);
+        if (!result.changes) fail(404, "Food item not found.");
+      } else {
+        await tx.run("INSERT INTO menu (id,data) VALUES (?,?)", id, JSON.stringify(item));
+      }
+      // Keep previous immutable photos for historical orders and favourites.
+      return item;
+    });
   }
   // Validate options and calculate prices using current server menu data, never client totals.
   async function priceOrder(lines) {
@@ -572,6 +595,23 @@ export async function createServer({
         res.writeHead(204);
         return res.end();
       }
+      // Public menu photos are served directly from persistent storage, not the deployment filesystem.
+      if (p.startsWith("/api/menu-images/")) {
+        if (method !== "GET" && method !== "HEAD") {
+          res.setHeader("Allow", "GET, HEAD");
+          return send(405, { error: "Method not allowed." });
+        }
+        const id = IMAGE_ROUTE.exec(p)?.[1];
+        const image = id && await db.get("SELECT mime,bytes FROM menu_images WHERE id=?", id);
+        if (!image) return send(404, { error: "Food image not found." });
+        const bytes = Buffer.from(image.bytes);
+        res.writeHead(200, {
+          "Content-Type": image.mime,
+          "Content-Length": bytes.length,
+          "Cache-Control": "public, max-age=31536000, immutable",
+        });
+        return res.end(method === "HEAD" ? undefined : bytes);
+      }
       // Serve only the approved APK filename. Stream large releases rather than buffering them.
       if (p.startsWith("/downloads/")) {
         if (p !== "/downloads/feasts-at-k.apk") {
@@ -667,16 +707,31 @@ export async function createServer({
         });
         return res.end();
       }
-      // Limit and validate incoming JSON bodies before passing them to handlers.
+      // Authenticate menu writes before allowing the higher, image-specific body limit.
+      const menuWrite =
+        (method === "POST" && p === "/api/admin/menu") ||
+        (method === "PUT" && /^\/api\/admin\/menu\/[^/]+$/.test(p));
+      if (menuWrite) await auth(req, true);
+      // Keep the original limit for every other API route and count actual received bytes.
       let body = {};
       if (["POST", "PUT"].includes(method)) {
-        let raw = "";
-        for await (const chunk of req) {
-          raw += chunk;
-          if (raw.length > 250000) fail(413, "Request too large.");
+        const limit = menuWrite ? MAX_MENU_BODY_BYTES : 250000;
+        if (Number(req.headers["content-length"]) > limit) {
+          req.resume();
+          fail(413, "Request too large.");
+        }
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+          size += chunk.length;
+          if (size > limit) {
+            req.resume();
+            fail(413, "Request too large.");
+          }
+          chunks.push(chunk);
         }
         try {
-          body = JSON.parse(raw || "{}");
+          body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
         } catch {
           fail(400, "Invalid JSON.");
         }
@@ -1016,17 +1071,11 @@ export async function createServer({
       }
       // Every administrative route requires an administrator session.
       if (p.startsWith("/api/admin/")) {
-        await auth(req, true);
+        if (!menuWrite) await auth(req, true);
         if (p === "/api/admin/menu") {
           if (method === "GET") return send(200, await menu());
           if (method === "POST") {
-            // Validate menu creation through the same rules used for edits.
-            const item = validateItem(body, randomUUID());
-            await db.run(
-              "INSERT INTO menu (id,data) VALUES (?,?)",
-              item.id,
-              JSON.stringify(item),
-            );
+            const item = await saveMenuItem(body, randomUUID());
             return send(201, item);
           }
         }
@@ -1036,12 +1085,7 @@ export async function createServer({
           if (!(await db.get("SELECT 1 FROM menu WHERE id=?", m[1])))
             fail(404, "Food item not found.");
           if (method === "PUT") {
-            const item = validateItem(body, m[1]);
-            await db.run(
-              "UPDATE menu SET data=? WHERE id=?",
-              JSON.stringify(item),
-              m[1],
-            );
+            const item = await saveMenuItem(body, m[1], true);
             return send(200, item);
           }
           if (method === "DELETE") {

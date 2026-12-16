@@ -1,4 +1,4 @@
-import { Food, Order, Restaurant } from "../types/models";
+import { Food, FoodSaveInput, Order, Restaurant } from "../types/models";
 import { api } from "./api";
 
 // Load current orders independently for periodic analytics refreshes.
@@ -15,7 +15,7 @@ export async function getDashboard(token: string) {
 }
 
 // Choose the correct request method depending on whether the item exists.
-export const saveFood = (token: string, food: Food, id?: string) =>
+export const saveFood = (token: string, food: FoodSaveInput, id?: string) =>
   api<Food>(
     id ? "/admin/menu/" + id : "/admin/menu",
     token,

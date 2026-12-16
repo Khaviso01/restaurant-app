@@ -1,6 +1,5 @@
 import { useToast } from "../components/common/Toast";
 import { useState } from "react";
-import { View } from "react-native";
 import { Button } from "../components/common/Button";
 import { CardBox } from "../components/common/Card";
 import { Choice } from "../components/common/Choice";
@@ -8,11 +7,10 @@ import { ErrorBox } from "../components/common/ErrorMessage";
 import { Heading } from "../components/common/Heading";
 import { Field } from "../components/common/Input";
 import { Link } from "../components/common/Link";
-import { T } from "../components/common/Typography";
-import { ImageFood } from "../components/food/FoodImage";
+import { FoodImagePicker, type SelectedFoodImage } from "../components/food/FoodImagePicker";
 import { ModifierGroupEditor } from "../components/forms/ModifierGroupEditor";
 import { blankFood } from "../constants/blankFood";
-import { Food, Group } from "../types/models";
+import { Food, FoodSaveInput, Group } from "../types/models";
 import { errorText } from "../utils/errors";
 import { uid } from "../utils/id";
 
@@ -24,14 +22,16 @@ export function FoodEditor({
 }: {
   item: Food | null;
   cancel: () => void;
-  save: (item: Food) => Promise<void>;
+  save: (item: FoodSaveInput) => Promise<void>;
 }) {
   const notify = useToast();
   // Initialize the editor from the selected item or a blank menu entry.
   const [form, setForm] = useState<Food>(item || blankFood),
     [price, setPrice] = useState(item ? String(item.price / 100) : ""),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [reading, setReading] = useState(false),
+    [selectedImage, setSelectedImage] = useState<SelectedFoodImage | null>(null);
   // Use typed field updates so price, availability and modifiers retain their expected types.
   const set = <K extends keyof Food>(key: K, value: Food[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -61,7 +61,14 @@ export function FoodEditor({
       // Reject non-numeric prices and convert rand values to integer cents for storage.
       if (!price.trim() || !Number.isFinite(Number(price)))
         throw new Error("Enter a valid price.");
-      await save({ ...form, price: Math.round(Number(price) * 100) });
+      if (!item && !selectedImage)
+        throw new Error("Choose a food image before saving.");
+      // Keep the current photo when editing without selecting a replacement.
+      await save({
+        ...form,
+        price: Math.round(Number(price) * 100),
+        ...(selectedImage ? { imageUpload: selectedImage.dataUrl } : {}),
+      });
     } catch (e) {
       setError(errorText(e));
       notify(errorText(e), "error");
@@ -100,25 +107,14 @@ export function FoodEditor({
           onChangeText={setPrice}
           keyboardType="decimal-pad"
         />
-        <T weight="semi">Food image</T>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
-          {["burger", "chicken", "pizza", "fries", "brownie", "shake"].map(
-            (img) => (
-              <Button
-                key={img}
-                label={img}
-                secondary={form.image !== img}
-                onPress={() => set("image", img)}
-              />
-            ),
-          )}
-        </View>
-        <Field
-          label="Or enter HTTPS image URL"
-          value={form.image.startsWith("https") ? form.image : ""}
-          onChangeText={(v) => set("image", v)}
+        <FoodImagePicker
+          existing={item?.image}
+          selected={selectedImage}
+          onSelect={setSelectedImage}
+          disabled={busy || reading}
+          reading={reading}
+          onReading={setReading}
         />
-        <ImageFood food={form.image} style={{ width: 140, height: 125 }} />
         <Choice
           label="Available for customers"
           selected={form.available}
@@ -146,7 +142,7 @@ export function FoodEditor({
         ))}
         <Button
           label={busy ? "Saving…" : "Save food item"}
-          disabled={busy}
+          disabled={busy || reading}
           onPress={submit}
         />
         <Button secondary label="Cancel" onPress={cancel} />

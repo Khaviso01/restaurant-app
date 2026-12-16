@@ -130,6 +130,8 @@ export async function ensureSchema(db) {
   // Choose the ordering expression supported by the selected database.
   const position =
     db.kind === "postgresql" ? ",position BIGSERIAL NOT NULL UNIQUE" : "";
+  // PostgreSQL BYTEA and SQLite BLOB both retain the original image bytes.
+  const imageType = db.kind === "postgresql" ? "BYTEA" : "BLOB";
   // Create the storage tables and indexes without overwriting existing restaurant data.
   await db.exec(`
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL,profile TEXT NOT NULL);
@@ -139,6 +141,11 @@ export async function ensureSchema(db) {
     CREATE TABLE IF NOT EXISTS email_outbox (id TEXT PRIMARY KEY,message TEXT NOT NULL,next_attempt BIGINT NOT NULL,attempts INTEGER NOT NULL,claimed_until BIGINT NOT NULL,sent_at BIGINT);
     CREATE INDEX IF NOT EXISTS email_outbox_due ON email_outbox(next_attempt,claimed_until) WHERE sent_at IS NULL;
     CREATE TABLE IF NOT EXISTS menu (id TEXT PRIMARY KEY,data TEXT NOT NULL${position});
+    CREATE TABLE IF NOT EXISTS menu_images (
+      id TEXT PRIMARY KEY,
+      mime TEXT NOT NULL CHECK(mime IN ('image/jpeg','image/png','image/webp')),
+      bytes ${imageType} NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1),data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),created TEXT NOT NULL,data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS payment_intents (

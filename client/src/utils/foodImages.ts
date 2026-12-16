@@ -1,4 +1,5 @@
 import { ImageSourcePropType } from "react-native";
+import { apiBase } from "../services/api";
 
 // Resolve menu image identifiers to bundled PNG assets, with remote URL and fallback support.
 export const source: Record<string, ImageSourcePropType> = {
@@ -10,6 +11,9 @@ export const source: Record<string, ImageSourcePropType> = {
   shake: require("../../assets/shake.png"),
 };
 
-// Resolve image identifiers consistently for bundled and remote food photos.
-export const picture = (name: string) =>
-  source[name] || (/https:\/\//.test(name) ? { uri: name } : source.burger);
+// Resolve uploaded image paths against the same backend used for catalogue requests.
+export const picture = (name: string): ImageSourcePropType => {
+  if (/^\/api\/menu-images\/[a-f0-9]{64}$/.test(name))
+    return { uri: apiBase.replace(/\/$/, "") + name };
+  return source[name] || (/^https:\/\//i.test(name) ? { uri: name } : source.burger);
+};

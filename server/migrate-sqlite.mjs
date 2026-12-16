@@ -22,6 +22,10 @@ export async function copySqliteToEmptyDatabase(sourcePath, target) {
     const menu = source
       .prepare("SELECT id,data FROM menu ORDER BY rowid")
       .all();
+    // Older SQLite databases may not yet contain the upload table.
+    const images = source.prepare(
+      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='menu_images'",
+    ).get() ? source.prepare("SELECT id,mime,bytes FROM menu_images").all() : [];
     const settings = source.prepare("SELECT id,data FROM settings").all();
     const orders = source
       .prepare("SELECT * FROM orders ORDER BY created")
@@ -67,6 +71,7 @@ export async function copySqliteToEmptyDatabase(sourcePath, target) {
         "users",
         "sessions",
         "menu",
+        "menu_images",
         "settings",
         "orders",
         "favourites",
@@ -84,6 +89,9 @@ export async function copySqliteToEmptyDatabase(sourcePath, target) {
           r.role,
           r.profile,
         );
+      // Preserve original photo bytes and identifiers so references remain valid.
+      for (const r of images)
+        await tx.run("INSERT INTO menu_images (id,mime,bytes) VALUES (?,?,?)", r.id, r.mime, Buffer.from(r.bytes));
       for (const r of menu)
         await tx.run("INSERT INTO menu (id,data) VALUES (?,?)", r.id, r.data);
       for (const r of settings)
@@ -125,6 +133,7 @@ export async function copySqliteToEmptyDatabase(sourcePath, target) {
       return {
         users: users.length,
         menu: menu.length,
+        images: images.length,
         settings: settings.length,
         orders: orders.length,
         favourites: favourites.length,

@@ -23,6 +23,8 @@ export interface Food {
   groups: Group[];
   available: boolean;
 }
+// Only a food save request carries the temporary upload; catalogue items use an image reference.
+export type FoodSaveInput = Food & { imageUpload?: string };
 // Restaurant information and its delivery fee.
 export interface Restaurant {
   name: string;
