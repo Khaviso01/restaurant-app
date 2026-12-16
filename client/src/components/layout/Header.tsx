@@ -91,9 +91,14 @@ export function Header({
                 }}
               >
                 <T
-                  weight={page === n.toLowerCase() ? "semi" : "regular"}
+                  weight="display"
                   style={{
-                    color: page === n.toLowerCase() ? color.ink : color.muted,
+                    fontSize: 20,
+                    letterSpacing: 0.5,
+                    color:
+                      page === n.toLowerCase()
+                        ? color.ink
+                        : color.muted,
                   }}
                 >
                   {n}
@@ -130,8 +135,9 @@ export function Header({
           {/* Switch between desktop account access and mobile navigation controls. */}
           {wide ? (
             <Button
-              label={user ? "My account" : "Sign in"}
+              label={user ? "Account" : "Sign in"}
               onPress={() => requireUser("profile")}
+              display
             />
           ) : (
             <Pressable
@@ -152,6 +158,7 @@ export function Header({
             <Link
               key={n}
               label={n}
+              display
               onPress={() => {
                 setMobileNav(false);
                 navigate(n.toLowerCase());
