@@ -4,7 +4,7 @@
 
 Feasts at K allows customers to discover meals, customise their orders, check out, track order fulfilment and reorder their favourites. A separate, role-protected administration dashboard enables restaurant staff to manage the menu, upload food photographs, update order statuses and monitor delivered-order revenue.
 
-The project uses React Native and Expo for the customer application and React Native Web for the administration dashboard. Both applications communicate with a shared Node.js REST API, backed by PostgreSQL in production or SQLite for local development.
+The project uses React Native and Expo for the customer application and React Native Web for the administration dashboard. Both applications communicate with a shared Node.js REST API, backed by PostgreSQL in production or SQLite for local development. Google OAuth/OpenID Connect complements email-and-password authentication for customers, Paystack handles hosted card checkout, and Resend delivers transactional emails.
 
 ## Table of contents
 
@@ -15,6 +15,7 @@ The project uses React Native and Expo for the customer application and React Na
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
 - [Environment variables](#environment-variables)
+- [Google OAuth authentication](#google-oauth-authentication)
 - [Database and image persistence](#database-and-image-persistence)
 - [Expo development](#expo-development)
 - [Building the Android APK](#building-the-android-apk)
@@ -25,10 +26,7 @@ The project uses React Native and Expo for the customer application and React Na
 - [Troubleshooting](#troubleshooting)
 - [Security and maintenance](#security-and-maintenance)
 
-## Administrator Login
-
-ADMIN_EMAIL=admin@feastsatk.co.za
-ADMIN_PASSWORD=FeastsAtK@2026!
+## Project links and design resources
 
 ### Application and repository
 
@@ -39,7 +37,7 @@ ADMIN_PASSWORD=FeastsAtK@2026!
 | Deployed admin dashboard | [Open admin dashboard](PASTE_ADMIN_DASHBOARD_URL_HERE) |
 | Android APK | [Download Android application](PASTE_ANDROID_APK_URL_HERE) |
 
-The admin dashboard requires authorised staff credentials. Do not include an administrator password in this README or in publicly shared submission files.
+The admin dashboard requires authorised staff credentials. Configure the initial administrator through the private root `.env` file (or Render's environment settings), not this README. For assessment, provide authorised reviewers with temporary access privately, and revoke or rotate it afterwards.
 
 ### Figma designs
 
@@ -72,7 +70,8 @@ Only share files intended for assessment or public viewing. Do not share private
 - **Menu discovery:** Browse available meals, search by name or ingredients, filter by food category and view item descriptions, photographs and prices.
 - **Meal customisation:** Select required and optional choices, such as sides, toppings, drinks, extras and ingredients.
 - **Shopping cart:** Quick-add items, adjust quantities, customise meals, remove items or clear the cart. Cart state persists on the device.
-- **Account management:** Register, sign in, sign out, recover a forgotten password and update personal information and delivery details.
+- **Account management:** Register with email and password, sign in, sign out, recover a forgotten password and update personal information and delivery details.
+- **Google OAuth:** Use **Continue with Google** on both authentication screens. New customers finish registration with required delivery/contact details; returning customers sign into the same account. Existing email-and-password customers can connect their Google identity after proving account ownership with their existing password.
 - **Checkout:** Review the basket, confirm delivery information and choose an available payment method.
 - **Payments:** Use Paystack hosted card checkout when configured, or cash on delivery.
 - **Order management:** View order confirmations, fulfilment status and previous orders under the account area.
@@ -98,12 +97,24 @@ Only share files intended for assessment or public viewing. Do not share private
 1. A customer opens the website or installed app and browses the available menu.
 2. The customer adds meals to their cart and, where applicable, chooses sides, extras and other options.
 3. The customer opens the shopping cart to review quantities, choices and prices.
-4. At checkout, the customer signs in or creates an account if necessary.
+4. At checkout, the customer signs in or creates an account if necessary, using email/password or Google when configured. The Google flow returns the customer to checkout when checkout initiated authentication.
 5. The customer confirms their delivery details and payment method.
 6. The server validates the current menu prices, availability, quantities and customisation selections. It calculates the order total and delivery fee in integer cents rather than trusting a total supplied by the frontend.
 7. For card payments, the customer completes payment on Paystack's hosted page. The backend verifies the transaction before creating the paid order. For cash on delivery, the backend creates an order without collecting an online payment.
 8. The customer receives an order confirmation screen and, when configured, a confirmation email.
 9. The customer can revisit their order history, review the current order status, save an order as a favourite or start a new order using an earlier one.
+
+### Google sign-in and registration workflow
+
+1. The customer chooses **Continue with Google** on the sign-in or registration screen.
+2. The API creates a short-lived OAuth flow and directs the customer to Google's account selection and consent screen.
+3. Google redirects the browser to the API callback. The server exchanges the authorization code, verifies Google's signed identity token and validates the flow.
+4. If the Google identity already belongs to a customer, the customer signs in to their existing account, preserving order history and favourites.
+5. If the email is already registered with a password, the customer must enter that account's password before linking Google. The application does not automatically link accounts based on matching email addresses.
+6. A new customer completes the required first name, surname, contact number and delivery address. Google provides available name and verified email information; the customer does not need to create a password. The API then creates the customer account and session.
+7. New customers normally return to Home; authentication initiated at checkout resumes checkout. Customer Google authentication never grants administrator access.
+
+The same application session and profile model are used for both authentication methods. Traditional email/password login and password recovery remain available. On an installed native app, the external browser shows **Open Feasts at K** to return to the application and finish signing in.
 
 ### Administrator workflow
 
@@ -129,6 +140,9 @@ flowchart TD
     C["Customer app / website"] -->|Catalogue, accounts, orders| API["Node.js REST API"]
     A["Admin web dashboard"] -->|Menu changes, images, fulfilment| API
     API <-->|Read and write| DB[("PostgreSQL / SQLite")]
+    C -->|Google account selection| G["Google OAuth / OpenID Connect"]
+    G -->|Authorization code callback| API
+    API <-->|Code exchange and identity verification| G
     API -->|Initialise and verify payments| P["Paystack"]
     P -->|Signed payment webhooks| API
     API -->|Transactional emails| R["Resend"]
@@ -148,6 +162,7 @@ Both applications share the same API and database. An administrator's changes do
 | Local client storage | AsyncStorage | Persist supported client-side state |
 | UI design | Geist body typography, Bebas Neue display-heading styling, Lucide icons, reusable components | Consistent and responsive visual system |
 | Backend | Node.js REST API | Business logic, authentication, payment verification and data access |
+| Authentication | Email/password and Google OAuth 2.0 / OpenID Connect | Customer authentication, secure account linking and persistent sessions |
 | Database | PostgreSQL (Neon) or SQLite | Persistent relational storage |
 | Payments | Paystack | Hosted card checkout and transaction verification |
 | Email | Resend | Order confirmations and account recovery |
@@ -162,7 +177,7 @@ The repository contains two independent Expo projects, rather than a single Expo
 ```text
 restaurant-app/
 ├── client/                    # Customer Expo application
-│   ├── app/                   # Expo Router routes
+│   ├── app/                   # Expo Router routes (including google-return.tsx)
 │   ├── assets/                # Branding, food photos, backgrounds and app preview
 │   ├── src/
 │   │   ├── components/        # Reusable UI and feature components
@@ -187,6 +202,7 @@ restaurant-app/
 ├── server/                    # Node.js API and database services
 │   ├── index.mjs              # HTTP server and API routing
 │   ├── database.mjs           # SQLite/PostgreSQL adapter and schema
+│   ├── google-oauth.mjs       # Google authorization code exchange and token verification
 │   ├── menu-images.mjs        # Image validation and storage helpers
 │   ├── migrate-sqlite.mjs     # Optional SQLite-to-PostgreSQL migration
 │   ├── paystack.mjs           # Paystack integration
@@ -195,7 +211,7 @@ restaurant-app/
 │   └── *.test.mjs             # Backend automated tests
 ├── downloads/                 # Published Android APK, when available
 ├── docs/                      # Design documentation, testing and hosting guides
-├── tests/                     # Analytics and browser verification
+├── tests/                     # Analytics and browser verification (including Google OAuth)
 ├── .env.example               # Private backend configuration template
 ├── .gitignore
 ├── Dockerfile                 # Multi-stage web deployment
@@ -205,6 +221,8 @@ restaurant-app/
 ├── Start Feasts at K.bat       # Optional Windows launcher
 └── README.md
 ```
+
+Google authentication is implemented in `client/src/services/googleAuth.ts`, `client/src/screens/GoogleReturnScreen.tsx`, the shared authentication screen and `client/src/components/common/GoogleButton.tsx`, with server-side logic in `server/google-oauth.mjs`.
 
 Generated folders such as `node_modules/`, `dist/`, `.expo/`, `data/` and test artifacts are not part of the source distribution. Keep your existing private database and configuration when updating the repository.
 
@@ -217,7 +235,7 @@ Generated folders such as `node_modules/`, `dist/`, `.expo/`, `data/` and test a
 - npm, which is installed with Node.js.
 - A code editor such as Visual Studio Code.
 - A modern web browser.
-- Optional: a Neon PostgreSQL project, Resend account and Paystack account for configured integrations.
+- Optional: a Neon PostgreSQL project, Resend account, Paystack account and Google Cloud project for configured integrations.
 - Optional: an Expo account, compatible Expo Go installation or Android emulator for mobile testing.
 
 Verify the installation:
@@ -258,7 +276,7 @@ notepad .env
 
 Enter a private administrator email address and strong, unique password. For a quick local start, leave optional integrations blank and use the local SQLite database. To use the hosted database locally, configure the Neon connection string as described below.
 
-The initial administrator is created during database initialisation. Changing the environment password after an account already exists does not reset that existing account.
+The initial administrator is created during database initialisation. Changing the environment password after an account already exists does not reset that existing account. Use the supported password recovery flow or an authorised account-maintenance procedure to change an existing password.
 
 ### Step 3 — Install dependencies
 
@@ -295,7 +313,7 @@ Wait for the server to report that Feasts at K is running. Keep the terminal ope
 | API health check | [http://localhost:3000/api/health](http://localhost:3000/api/health) |
 | Public catalogue JSON | [http://localhost:3000/api/catalog](http://localhost:3000/api/catalog) |
 
-The customer can register through the website. The administrator uses the private credentials configured in the root environment file.
+Customers can register through the website with email/password or choose Google after configuring OAuth. The administrator uses the private credentials configured in the root environment file. See [Google OAuth authentication](#google-oauth-authentication) for provider setup.
 
 On Windows, `Start Feasts at K.bat` can also install and build the applications if required and start the server after configuration.
 
@@ -316,21 +334,20 @@ After frontend source edits, stop the old production-style server, run `npm run 
 Copy the provided root `.env.example` to `.env`. The following is an illustrative **local-development** configuration. Replace the administrator values before starting the server.
 
 ```dotenv
-ADMIN_EMAIL=your-admin-email@example.com
+ADMIN_EMAIL=your-private-admin-email@example.com
 ADMIN_PASSWORD=REPLACE_WITH_A_STRONG_UNIQUE_PASSWORD
-
 APP_PUBLIC_URL=http://localhost:3000
-
 # Uncomment and replace this only when using PostgreSQL:
 # DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=verify-full
-
 RESEND_API_KEY=
 EMAIL_FROM=
-
+# Google OAuth (optional; server-side only)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# GOOGLE_OAUTH_WEB_ORIGIN=http://localhost:8081
 PAYSTACK_SECRET_KEY=
 PAYSTACK_MODE=test
 PAYSTACK_WEBHOOK_SECRET=
-
 ENABLE_TEST_PAYMENTS=true
 ENABLE_LEGACY_TEST_CARDS=false
 REQUIRE_DATABASE_URL=false
@@ -342,7 +359,10 @@ REQUIRE_EMAIL=false
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Create the initial private administrator account. |
 | `DATABASE_URL` | Private PostgreSQL connection string. Leave unset locally to use SQLite. |
 | `REQUIRE_DATABASE_URL` | Set to `true` in production to prevent accidental fallback to local SQLite. |
-| `APP_PUBLIC_URL` | Public application origin used in email links and Paystack callbacks. Use the deployed HTTPS origin in production. |
+| `APP_PUBLIC_URL` | Origin used for email links, Paystack and Google OAuth callbacks. Use the actual deployed HTTPS origin in production. |
+| `GOOGLE_CLIENT_ID` | Google Cloud OAuth Web application client ID. Leave blank with the client secret to disable Google authentication. |
+| `GOOGLE_CLIENT_SECRET` | Private Google OAuth client secret; the API uses it for the authorization code exchange. Never expose it to either frontend. |
+| `GOOGLE_OAUTH_WEB_ORIGIN` | Optional frontend return origin when the Expo web development server is separate from the backend (for example, `http://localhost:8081`). Omit for same-origin hosting. |
 | `RESEND_API_KEY` | Private transactional email API key. |
 | `EMAIL_FROM` | Sender address or name and address from a verified sending domain. |
 | `REQUIRE_EMAIL` | Set to `true` if the service must refuse to start without email configuration. |
@@ -365,7 +385,66 @@ EXPO_PUBLIC_API_URL=http://localhost:3000
 
 This is the API origin, **without** an additional `/api` at the end. The frontend service already appends that prefix.
 
-Never put the PostgreSQL connection string, admin password, Resend key, Paystack secret or signing credentials in an `EXPO_PUBLIC_*` variable. Such values are embedded in the compiled frontend and are not private.
+Never put the PostgreSQL connection string, admin password, Resend key, Paystack secret, Google client secret or signing credentials in an `EXPO_PUBLIC_*` variable. Such values are embedded in the compiled frontend and are not private.
+
+## Google OAuth authentication
+
+Google sign-in is optional and is available only to customers. Both traditional forms retain their flat, responsive layout, password visibility control and email/password functionality.
+
+### Step 1 — Register a Google Cloud OAuth client
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create or select a project for Feasts at K.
+2. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview) and configure Branding, Audience and contact information. Choose **External** for an app intended for the public, rather than personal-only mode.
+3. While testing, add permitted test users in the Audience settings if required by the selected configuration. Request only the standard `openid`, `email` and `profile` scopes; no broad Google API permissions are needed.
+4. Open **Clients → Create client**, select **Web application**, and name the credential `Feasts at K OAuth`. The Node.js backend performs the code exchange, even for the installed customer application.
+5. Under **Authorized redirect URIs**, add the exact callback for your local backend:
+
+   ```text
+   http://localhost:3000/api/auth/google/callback
+   ```
+
+6. Create the client and securely record the Client ID and Client Secret. This server-side flow does not require a JavaScript-origin entry for Google Identity Services. Store the secret outside the frontend and do not commit downloaded credential JSON.
+
+### Step 2 — Configure the existing root environment
+
+Add these values to `.env`, keeping the existing Neon, Paystack, Resend and administrator settings:
+
+```dotenv
+GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=YOUR_PRIVATE_GOOGLE_CLIENT_SECRET
+APP_PUBLIC_URL=http://localhost:3000
+```
+
+Do not duplicate `APP_PUBLIC_URL`; update its existing value as needed. To disable Google sign-in, leave both Google variables empty. Providing only one causes startup to fail so a broken integration is not silently exposed.
+
+### Step 3 — Start the application and test
+
+```powershell
+npm run build
+npm start
+```
+
+Open [Sign in](http://localhost:3000/login) or [Sign up](http://localhost:3000/register). When the OAuth configuration is enabled, both screens display **Continue with Google**. Use an authorised test account, verify new-user profile completion, returning-user login, account linking and the checkout return flow.
+
+When using Expo web fast refresh at `http://localhost:8081`, set `GOOGLE_OAUTH_WEB_ORIGIN=http://localhost:8081` in the root environment, then restart the API. Google's authorised callback still targets port 3000. The optional frontend return origin must exactly match the browser origin.
+
+### Step 4 — Google OAuth in production and Android
+
+Set both Google credentials in Render's private environment settings. Replace `APP_PUBLIC_URL` with the actual deployed HTTPS origin and register the corresponding Google redirect URI:
+
+```text
+https://YOUR-SERVICE.onrender.com/api/auth/google/callback
+```
+
+Remove the local `GOOGLE_OAUTH_WEB_ORIGIN` override for the same-origin hosted site. Complete applicable Google consent screen, publishing and verification requirements before admitting real customers.
+
+For Android, embed the deployed HTTPS API address in the Expo build and install the updated APK or a development build. The app uses the custom `feastsatk` scheme; the OAuth callback prompts the customer to reopen Feasts at K, and the `google-return` route finishes authentication. Expo Go is not the supported environment for verifying this custom-scheme handoff. Test the actual end-to-end flow on an installed device before distribution.
+
+### Security and persistence
+
+The API uses an authorization-code exchange with PKCE, state and nonce validation, verifies the Google ID token signature and identity claims (including issuer, audience, expiration and verified email), and requires separate one-time handoff proofs. Flows expire after 15 minutes. Permanent account links use Google's stable subject identifier, not email alone. Google access and refresh tokens are not stored; the client receives the application's ordinary customer session after successful completion. Administrative roles are not issued through the Google customer flow.
+
+See the official [Google OAuth web server documentation](https://developers.google.com/identity/protocols/oauth2/web-server) and [OpenID Connect guide](https://developers.google.com/identity/openid-connect/openid-connect).
 
 ## Database and image persistence
 
@@ -403,11 +482,13 @@ WHERE table_schema = 'public'
 ORDER BY table_name;
 ```
 
-The updated schema contains the following 11 application tables:
+The updated schema contains the following **13 application tables**, including the two Google OAuth tables:
 
 | Table | Purpose |
 | --- | --- |
 | `users` | Registered customer and administrator accounts |
+| `google_identities` | Permanent unique link between a verified Google subject and a customer account |
+| `google_oauth_flows` | Short-lived OAuth state, PKCE/nonce data, handoff-proof hashes and temporary verified identity details |
 | `sessions` | Authentication sessions |
 | `password_resets` | Password recovery token records |
 | `auth_limits` | Authentication and recovery rate-limit records |
@@ -440,7 +521,7 @@ An empty result means no uploaded images are stored yet. If the table does not e
 
 The repository includes an optional migration script, `server/migrate-sqlite.mjs`. It can copy supported local data, including uploaded images, into an **empty** PostgreSQL database.
 
-Back up the SQLite database directory, stop services that use the source and destination, and follow the instructions in [docs/HOSTING.md](docs/HOSTING.md). Resolve pending payments before migration. The migration refuses an occupied target; login sessions are not transferred.
+Back up the SQLite database directory, stop services that use the source and destination, and follow the instructions in [docs/HOSTING.md](docs/HOSTING.md). Resolve pending payments before migration. The migration refuses an occupied target; permanent Google identity links are preserved for migrated customers. Login sessions and in-flight Google OAuth flows are not transferred.
 
 ## Expo development
 
@@ -499,7 +580,7 @@ Choose the appropriate Expo CLI option:
 
 The customer project targets Expo SDK 54. Ensure the device runtime is compatible; the latest Expo Go version may not support an older SDK. Follow [Expo's development build guide](https://docs.expo.dev/develop/development-builds/introduction/) if needed.
 
-Expo's development server supports fast refresh for frontend changes. To clear its cache when troubleshooting:
+Expo's development server supports fast refresh for frontend changes. To test Google sign-in on a separate Expo web origin, configure `GOOGLE_OAUTH_WEB_ORIGIN` as described above. For native OAuth, use an installed development build or APK with a reachable HTTPS backend. To clear its cache when troubleshooting:
 
 ```powershell
 npx expo start --clear
@@ -576,7 +657,7 @@ npx eas-cli@latest build --platform android --profile preview
 
 Follow EAS's Android signing prompts. For a first build, you may allow EAS to create and manage the Android signing keystore; if updating an already distributed app, retain the existing signing identity. Never publish the keystore or private signing credentials in GitHub or Google Drive.
 
-Wait for the cloud build to complete, then download the APK from the build results page. Test installation, menu browsing, accounts, cart, checkout, image loading and order history on an actual Android device before distributing it.
+Wait for the cloud build to complete, then download the APK from the build results page. Test installation, menu browsing, email/password accounts, Google sign-in and its **Open Feasts at K** return, cart, checkout, image loading and order history on an actual Android device before distributing it.
 
 ### Step 5 — Make the APK downloadable from the website
 
@@ -670,10 +751,13 @@ The Node.js API uses JSON requests and responses for application data. Uploaded 
 | Method and route | Purpose | Access |
 | --- | --- | --- |
 | `GET /api/health` | API and database health check | Public |
-| `GET /api/catalog` | Available meals, restaurant settings and checkout configuration | Public |
+| `GET /api/catalog` | Available meals, restaurant settings, checkout configuration and Google-auth availability | Public |
 | `GET /api/menu-images/:id` | Retrieve an uploaded food photograph | Public |
 | `POST /api/register` | Register a customer | Public |
-| `POST /api/login` | Authenticate a user | Public |
+| `POST /api/login` | Authenticate a user with email/password | Public |
+| `POST /api/auth/google/start` | Start the Google authentication flow and receive the authorization URL | Public; when configured |
+| `GET /api/auth/google/callback` | Receive Google's callback and exchange the code | Valid OAuth state |
+| `POST /api/auth/google/complete` | Redeem both handoff proofs, complete profile or account linking, and issue a customer session | Valid, unexpired OAuth flow |
 | `POST /api/forgot-password` | Request a password reset | Public |
 | `POST /api/reset-password` | Complete a password reset | Valid reset token |
 | `POST /api/logout` | End a session | Authenticated |
@@ -708,13 +792,38 @@ npm run build
 | `npm run typecheck` | Check TypeScript types in both applications |
 | `npm run build` | Generate both production web exports |
 
-The test suite covers authentication, order lifecycle, email recovery and delivery, favourites, payments using mocked gateway responses, revenue calculations, database migration, APK downloads, image upload validation and image persistence across a local database restart.
+The test suite covers email/password authentication, Google OAuth signup, returning login, secure account linking, invalid-token rejection, native handoff and replay protection, order lifecycle, email recovery and delivery, favourites, payments using mocked gateway responses, revenue calculations, database migration, APK downloads, image upload validation and image persistence across a local database restart.
 
-PostgreSQL-specific integration tests can be run by configuring `TEST_DATABASE_URL` and `TEST_IMAGE_DATABASE_URL` as private environment variables pointing to separate, empty disposable test databases. Never use the production restaurant database for automated tests. Without those variables, the PostgreSQL-specific tests are skipped.
+PostgreSQL-specific integration tests can be run by configuring `TEST_DATABASE_URL`, `TEST_IMAGE_DATABASE_URL` and `TEST_GOOGLE_DATABASE_URL` as private environment variables pointing to separate, empty disposable test databases. Never use the production restaurant database for automated tests. Unconfigured PostgreSQL-specific tests are skipped.
+
+To run just the Google integration suite:
+
+```powershell
+node --test server/google-oauth.test.mjs
+```
+
+The Google API tests use a local mock provider with signed identity tokens; they do not require real Google credentials or contact the Google service. The optional PostgreSQL Google integration test runs only when `TEST_GOOGLE_DATABASE_URL` is configured.
+
+For optional browser verification, after building the client, start the isolated fixture in one terminal and run the smoke test in another (requires Python, Playwright and a functioning Chromium installation):
+
+```powershell
+node tests/google-oauth-browser-fixture.mjs
+# In another terminal:
+python tests/google_oauth_smoke.py
+```
+
+The fixture uses in-memory SQLite, fake provider credentials and loopback port 3091 by default. Do not run or deploy it as the restaurant server.
+
+**Verification scope:** the development snapshot passed both web builds, both TypeScript checks and 17 local automated tests; three PostgreSQL integration tests were skipped without dedicated test database URLs. The browser smoke test, actual Google provider authentication and installed-device handoff must be verified in the target environment before a production release.
 
 ### Manual acceptance checklist
 
 - [ ] Customer registration, login, profile editing and logout work.
+- [ ] Google sign-in is available only after the two server credentials are configured.
+- [ ] New Google users complete delivery/contact details; returning users reuse the same customer account and order history.
+- [ ] Existing password accounts require password confirmation before linking Google; staff accounts cannot use customer Google authentication.
+- [ ] Google cancellation, invalid or expired flows and checkout return are handled correctly.
+- [ ] Google authentication works on the deployed website and installed Android application.
 - [ ] Both the customer and admin web applications load at mobile, tablet and desktop sizes.
 - [ ] Menu search and category filters display accurate results.
 - [ ] Cart additions, meal options, quantities and removals work.
@@ -742,6 +851,7 @@ Additional documentation:
 
 - **Render:** Builds both Expo web applications using the included Dockerfile and runs the Node.js API in a single Docker web service.
 - **Neon:** Hosts the PostgreSQL database so server restarts and redeployments do not remove customer data or uploaded food images.
+- **Google OAuth / OpenID Connect:** Provides customer sign-in and account creation using verified Google identities.
 - **Paystack:** Handles hosted card checkout and payment events.
 - **Resend:** Sends transactional emails.
 
@@ -753,7 +863,7 @@ Additional documentation:
 4. Open [Render](https://dashboard.render.com/), connect the GitHub repository and create a Blueprint from `render.yaml`.
 5. Supply required backend environment variables in Render's private environment settings, including `DATABASE_URL`, the initial admin credentials, `RESEND_API_KEY` and `EMAIL_FROM`.
 6. Enable `REQUIRE_DATABASE_URL=true` and `REQUIRE_EMAIL=true`; the included Blueprint configures these flags. Set `ENABLE_LEGACY_TEST_CARDS=false` and `ENABLE_TEST_PAYMENTS=false` for live operations.
-7. Add the appropriate Paystack settings if online card payments are required. Use the actual public HTTPS origin for `APP_PUBLIC_URL` and register the webhook endpoint.
+7. Set `APP_PUBLIC_URL` to the actual public HTTPS origin. Add Paystack settings and register its webhook if card payments are required. To enable Google authentication, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` privately, register the public `/api/auth/google/callback` URL in Google Cloud, and remove any localhost frontend-return override.
 8. Deploy the service and confirm that `/api/health` returns a successful response.
 9. Open the public website and the administrator dashboard, and perform the manual acceptance checks.
 10. Build and test the native Android APK using the deployed HTTPS API URL, if mobile distribution is required.
@@ -765,6 +875,8 @@ After deployment, the application is served at the following routes on the actua
 | Customer website | `/` |
 | Admin dashboard | `/admin` |
 | API health | `/api/health` |
+| Customer sign in / sign up | `/login`, `/register` |
+| Google callback | `/api/auth/google/callback` |
 | Android download | `/downloads/feasts-at-k.apk` |
 
 For detailed setup, database migration and hosting instructions, see the [Render + Neon deployment guide](docs/HOSTING.md). Review provider pricing and limits before enabling paid services. Free-tier web services may experience cold starts.
@@ -777,19 +889,26 @@ For detailed setup, database migration and hosting instructions, see the [Render
 | `Build the web app with npm run build` | A web export is missing. Run `npm run build` and start the API after both exports succeed. |
 | Metro cannot resolve an image | Check that the filename, extension, case and relative path match the actual asset in the correct client or admin folder. |
 | Source edits do not appear at port 3000 | That address serves exported web files. Rebuild, or use the Expo development server for fast refresh. |
-| Neon reports that `menu_images` does not exist | Confirm the updated `server/database.mjs` is present, restart the API and check that Neon is displaying the database/branch in use. |
+| Neon reports that `menu_images`, `google_identities` or `google_oauth_flows` does not exist | Confirm the updated `server/database.mjs` is present, restart the API and check that Neon is displaying the database/branch in use. |
 | `getaddrinfo ENOTFOUND` | Replace any placeholder host in `DATABASE_URL` with the real Neon connection string. |
 | Physical device cannot reach the API | Use the computer's reachable LAN IP for local testing or the deployed HTTPS origin. Verify network and firewall access. |
 | Admin menu changed but customer view is unchanged | Refresh the customer catalogue and confirm both applications use the same backend/database. |
 | Card payment is not available | Verify the Paystack key, mode and backend configuration; restart the backend. |
 | Password reset email does not arrive | Check the Resend key, verified sender, public origin and email delivery logs. |
+| Google button is missing | Confirm both Google environment values are set in the root `.env`, restart the API, refresh the catalogue and ensure the latest client web export is served. |
+| Google returns `redirect_uri_mismatch` | Register the exact API callback formed from `APP_PUBLIC_URL` plus `/api/auth/google/callback`. Check origin, port, scheme and path. |
+| Google consent or access is denied | Verify OAuth audience, test-user permissions, app publishing status and applicable consent-screen requirements. |
+| Google sign-in returns to the wrong web origin | Check `GOOGLE_OAUTH_WEB_ORIGIN`; omit it for same-origin production hosting. |
+| Android Google sign-in cannot reopen the app | Install the updated APK/development build with the configured `feastsatk` scheme and reachable HTTPS API. Tap **Open Feasts at K** in the browser. |
+| Windows tests fail with `EPERM` while removing a temporary SQLite folder | Verify the server shutdown implementation awaits the email worker and closes database handles before resolving the close callback. Stop old processes and rerun `npm test`. Do not delete or reset the production database. |
+| PostgreSQL SSL mode warning with successful startup | Review the secure TLS settings supplied by Neon; explicitly use `sslmode=verify-full` when appropriate. A warning alone does not mean the database failed to connect. |
 | APK download returns 404 | Publish a signed Android release at the exact required path and redeploy. |
 
 ## Security and maintenance
 
-- Keep database URLs, API secrets, administrator credentials and signing keys private. Do not commit them to Git.
+- Keep database URLs, API secrets (including Google OAuth client secrets), administrator credentials and signing keys private. Do not commit them to Git; store credential files outside the source tree.
 - Avoid exposing private data in screenshots, Figma files, Google Drive submissions, error reports or repository documentation.
-- Maintain secure HTTPS for public access and payment callbacks.
+- Maintain secure HTTPS for public access, Google OAuth and payment callbacks. Authorise only the actual required callback origins in provider settings.
 - Use a separate test database and sandbox payment configuration for development.
 - Back up your database and verify recovery before major upgrades. Preserve private `.env`, `.git` and `data/` when updating an existing installation.
 - The backend validates user permissions and calculates prices server-side. Passwords are stored as salted hashes and session/reset tokens are protected.
@@ -804,7 +923,7 @@ After making and verifying changes, review your Git status and commit the releva
 ```powershell
 git status
 git add .
-git commit -m "docs(readme): document application workflows, setup, Expo builds, persistent storage and design resources"
+git commit -m "docs(readme): document Google OAuth authentication, account linking, database persistence and deployment"
 git push
 ```
 
