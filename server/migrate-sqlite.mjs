@@ -19,6 +19,11 @@ export async function copySqliteToEmptyDatabase(sourcePath, target) {
       .all();
     // Record retained user IDs before filtering orders and favourites.
     const userIds = new Set(users.map((row) => row.id));
+    // Preserve persistent Google account links, but never in-flight OAuth credentials.
+    const googleIdentities = source.prepare(
+      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='google_identities'",
+    ).get() ? source.prepare("SELECT subject,user_id FROM google_identities").all()
+      .filter((row) => userIds.has(row.user_id)) : [];
     const menu = source
       .prepare("SELECT id,data FROM menu ORDER BY rowid")
       .all();
@@ -70,6 +75,8 @@ export async function copySqliteToEmptyDatabase(sourcePath, target) {
       for (const table of [
         "users",
         "sessions",
+        "google_identities",
+        "google_oauth_flows",
         "menu",
         "menu_images",
         "settings",
@@ -89,6 +96,8 @@ export async function copySqliteToEmptyDatabase(sourcePath, target) {
           r.role,
           r.profile,
         );
+      for (const r of googleIdentities)
+        await tx.run("INSERT INTO google_identities (subject,user_id) VALUES (?,?)", r.subject, r.user_id);
       // Preserve original photo bytes and identifiers so references remain valid.
       for (const r of images)
         await tx.run("INSERT INTO menu_images (id,mime,bytes) VALUES (?,?,?)", r.id, r.mime, Buffer.from(r.bytes));

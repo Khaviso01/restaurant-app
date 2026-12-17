@@ -98,6 +98,7 @@ export interface TestCard {
 }
 // Public catalogue response including available payment modes.
 export interface Catalog {
+  googleAuth?: boolean;
   paystack?: { mode: "test" | "live" };
   menu: Food[];
   restaurant: Restaurant;

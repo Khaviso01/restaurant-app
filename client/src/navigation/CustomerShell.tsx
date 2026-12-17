@@ -16,18 +16,19 @@ import { Footer } from "../components/layout/Footer";
 import { Header } from "../components/layout/Header";
 import { AccountSection } from "../components/profile/accountSections";
 import { useLayout } from "../hooks/useLayout";
+import { PaymentReturn } from "../screens/PaymentReturnScreen";
+import { PasswordReset } from "../screens/PasswordResetScreen";
 import { Auth } from "../screens/AuthScreen";
+import { GoogleReturn } from "../screens/GoogleReturnScreen";
 import { Cart } from "../screens/CartScreen";
 import { Checkout } from "../screens/CheckoutScreen";
-import { EditProfile } from "../screens/EditProfileScreen";
 import { Favourites } from "../screens/FavouritesScreen";
 import { FoodDetails } from "../screens/FoodDetailsScreen";
 import { Home } from "../screens/HomeScreen";
 import { Menu } from "../screens/MenuScreen";
 import { OrderConfirmation } from "../screens/OrderConfirmationScreen";
 import { Orders } from "../screens/OrdersScreen";
-import { PasswordReset } from "../screens/PasswordResetScreen";
-import { PaymentReturn } from "../screens/PaymentReturnScreen";
+import { EditProfile } from "../screens/EditProfileScreen";
 import { Profile } from "../screens/ProfileScreen";
 import { RootState } from "../store/index";
 import { s } from "../theme/styles";
@@ -137,14 +138,14 @@ export function Customer(props: React.PropsWithChildren<Props>) {
   }, [page, user, selected, confirmed]);
   // New accounts land on Home unless signup is needed to continue checkout.
   // Existing customers keep their requested sign-in destination.
-  const authDone = (t: string, u: User, registering = false) => {
+  const authDone = (t: string, u: User, registering = false, resume = afterLogin) => {
     onAuth(t, u);
     if (u.role === "admin") {
       admin();
       return;
     }
     const destination =
-      registering && afterLogin !== "checkout" ? "home" : afterLogin;
+      registering && resume !== "checkout" ? "home" : resume;
     setAfterLogin("profile");
     go(destination);
   };
@@ -182,15 +183,17 @@ export function Customer(props: React.PropsWithChildren<Props>) {
         checkout={() => requireUser("checkout")}
       />
     ),
-    login: <Auth catalog={catalog} mode="login" go={go} onAuth={authDone} />,
+    login: <Auth catalog={catalog} mode="login" go={go} onAuth={authDone} destination={afterLogin} />,
     register: (
       <Auth
         catalog={catalog}
         mode="register"
+        destination={afterLogin}
         go={go}
         onAuth={(t, u) => authDone(t, u, true)}
       />
     ),
+    "google-return": <GoogleReturn go={go} onAuth={authDone} />,
     "forgot-password": <PasswordReset key="forgot" go={go} />,
     "reset-password": (
       <PasswordReset key="reset" reset go={go} onReset={logout} />
@@ -296,7 +299,7 @@ export function Customer(props: React.PropsWithChildren<Props>) {
               }}
             >
               <Pressable onPress={admin}>
-                <T style={{ color: "#B8B7B1", fontSize: 16 }}>Administrator access</T>
+                <T style={{ color: "#B8B7B1", fontSize: 12 }}>Staff access</T>
               </Pressable>
             </View>
           </>

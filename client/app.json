@@ -23,6 +23,12 @@
     "plugins": [
       "expo-router"
     ],
-    "scheme": "feastsatk"
+    "scheme": "feastsatk",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "9e51b55f-758b-49e2-b3d4-8ff856ea49c6"
+      }
+    }
   }
 }

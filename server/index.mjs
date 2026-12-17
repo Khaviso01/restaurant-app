@@ -1,3 +1,4 @@
+import { createGoogleOAuth } from "./google-oauth.mjs";
 import { createPaystack } from "./paystack.mjs";
 import {
   createPaymentService,
@@ -94,6 +95,7 @@ export async function createServer({
   // The legacy simulator is opt-in; real card entry is always hosted by Paystack.
   testPayments = process.env.ENABLE_LEGACY_TEST_CARDS === "true",
   paystack = createPaystack(),
+  google = createGoogleOAuth(),
   mailer = createMailer(),
   adminCredentials = {
     email: process.env.ADMIN_EMAIL,
@@ -162,7 +164,7 @@ export async function createServer({
     };
   };
   // Validate account input before inserting the user record.
-  async function createUser(data, role = "customer") {
+  async function createUser(data, role = "customer", conn = db) {
     const e = email(data.email);
     if (retired(e)) fail(400, "This email address is reserved.");
     const p = {
@@ -179,7 +181,7 @@ export async function createServer({
     }
     // Use a unique account ID and let the database enforce email uniqueness.
     const id = randomUUID();
-    const inserted = await db.run(
+    const inserted = await conn.run(
       "INSERT INTO users (id,email,password,role,profile) VALUES (?,?,?,?,?) ON CONFLICT (email) DO NOTHING",
       id,
       e,
@@ -260,6 +262,59 @@ export async function createServer({
       Date.now() + 7 * 86400000,
     );
     return { token, user };
+  }
+  // Complete sign-in using a server-verified Google subject, not email alone.
+  async function completeGoogle(body, req) {
+    const flow = await google.read(db, body.state, body.secret, body.receipt);
+    if (["pending", "exchanging"].includes(flow.status)) return { status: "pending" };
+    if (flow.status !== "ready") return { status: "failed" };
+    const identity = parse(flow.identity);
+    const e = email(identity.email);
+    if (retired(e)) fail(403, "This account cannot use Google sign-in.");
+    if (typeof body.password === "string" &&
+      ((await limited("google-link-email:" + e, 10)) ||
+       (await limited("google-link-ip:" + req.socket.remoteAddress, 100))))
+      fail(429, "Too many attempts. Please try again later.");
+    return db.transaction(async (tx) => {
+      const linked = await tx.get(
+        "SELECT u.* FROM google_identities g JOIN users u ON u.id=g.user_id WHERE g.subject=?",
+        identity.sub,
+      );
+      let user, created = false;
+      if (linked) {
+        if (linked.role !== "customer" || retired(linked.email))
+          fail(403, "This account cannot use Google sign-in.");
+        user = profile(linked);
+      } else {
+        const existing = await tx.get(
+          "SELECT * FROM users WHERE email=?" + (tx.kind === "postgresql" ? " FOR UPDATE" : ""),
+          e,
+        );
+        if (existing) {
+          if (existing.role !== "customer" || await tx.get("SELECT 1 FROM google_identities WHERE user_id=?", existing.id))
+            fail(403, "Use the original sign-in method for this account.");
+          // Require proof of the existing account password before connecting Google.
+          if (body.password === undefined) return { status: "link_required", email: e };
+          if (!verifyPassword(body.password, existing.password))
+            fail(401, "Incorrect password for your existing account.");
+          user = profile(existing);
+        } else {
+          if (!body.profile) return { status: "profile_required", identity: { name: identity.name, surname: identity.surname, email: e } };
+          // Google does not supply a delivery address or contact number.
+          user = await createUser({
+            ...body.profile, email: e, password: randomBytes(32).toString("hex"),
+          }, "customer", tx);
+          created = true;
+        }
+        const inserted = await tx.run(
+          "INSERT INTO google_identities (subject,user_id) VALUES (?,?) ON CONFLICT DO NOTHING",
+          identity.sub, user.id,
+        );
+        if (!inserted.changes) fail(409, "Account connection changed. Start Google sign-in again.");
+      }
+      await google.consume(tx, flow);
+      return { status: "complete", created, ...await session(user, tx) };
+    });
   }
   // Equal-cost password verification prevents a fast response for unknown accounts.
   const dummyPassword = passwordHash(randomBytes(32).toString("hex"));
@@ -707,6 +762,20 @@ export async function createServer({
         });
         return res.end();
       }
+      // Return to a fixed origin or installed-app link; never put a session token in the URL.
+      if (p === "/api/auth/google/callback" && method === "GET") {
+        if (!google) fail(503, "Google sign-in is not configured.");
+        const { platform, receipt } = await google.callback(db, url.searchParams);
+        if (platform === "web") {
+          res.writeHead(302, { Location: google.webReturn + "?receipt=" + receipt, "Cache-Control": "no-store" });
+          return res.end();
+        }
+        res.writeHead(200, {
+          "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+        });
+        return res.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feasts at K · Google sign-in</title><body style="margin:0;background:#f2f0eb;color:#121212;font:16px system-ui;min-height:100vh;display:grid;place-items:center"><main style="padding:32px;max-width:400px;text-align:center"><h1>Return to Feasts at K</h1><p>Continue in the app to finish signing in.</p><a style="display:block;padding:16px;border-radius:999px;background:#121212;color:white;text-decoration:none" href="feastsatk://google-return?receipt=' + receipt + '">Open Feasts at K</a></main></body></html>');
+      }
       // Authenticate menu writes before allowing the higher, image-specific body limit.
       const menuWrite =
         (method === "POST" && p === "/api/admin/menu") ||
@@ -748,9 +817,20 @@ export async function createServer({
         return send(200, {
           menu: (await menu()).filter((i) => i.available),
           restaurant: await settings(),
+          googleAuth: Boolean(google),
           ...(testPayments ? { cards: testCards } : {}),
           ...(paystack ? { paystack: { mode: paystack.mode } } : {}),
         });
+      if (method === "POST" && p === "/api/auth/google/start") {
+        if (!google) fail(503, "Google sign-in is not configured.");
+        if (await limited("google-start-ip:" + req.socket.remoteAddress, 200))
+          fail(429, "Too many sign-in attempts. Please try again later.");
+        return send(200, await google.start(db, body.platform));
+      }
+      if (method === "POST" && p === "/api/auth/google/complete") {
+        if (!google) fail(503, "Google sign-in is not configured.");
+        return send(200, await completeGoogle(body, req));
+      }
       // Create a customer and session together for the registration response.
       if (p === "/api/register" && method === "POST")
         return send(201, await session(await createUser(body)));

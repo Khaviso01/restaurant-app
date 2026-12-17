@@ -74,6 +74,9 @@ test("migration preserves users and orders, excludes demo accounts and sessions,
       "order2",
       "2026-12-12",
     );
+    // Preserve the stable Google identity for a customer when migrating databases.
+    await source.run("INSERT INTO google_identities (subject,user_id) VALUES (?,?)", "google-subject", "real");
+    await source.run("INSERT INTO google_identities (subject,user_id) VALUES (?,?)", "demo-subject", "demo");
     // Verify the reported record counts after filtering retired demo data.
     assert.deepEqual(await copySqliteToEmptyDatabase(path, target), {
       users: 1,
@@ -90,6 +93,9 @@ test("migration preserves users and orders, excludes demo accounts and sessions,
       "order1",
     );
     assert.equal((await target.all("SELECT * FROM sessions")).length, 0);
+    assert.equal((await target.all("SELECT * FROM google_oauth_flows")).length, 0);
+    assert.deepEqual((await target.all("SELECT subject,user_id FROM google_identities")).map((row) => ({ ...row })),
+      [{ subject: "google-subject", user_id: "real" }]);
     // Ensure repeating migration into a populated target is rejected.
     await assert.rejects(copySqliteToEmptyDatabase(path, target), /not empty/);
     // Confirm the original database remains unchanged.

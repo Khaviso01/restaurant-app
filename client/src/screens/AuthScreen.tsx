@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useToast } from "../components/common/Toast";
 import { Button } from "../components/common/Button";
+import { GoogleButton } from "../components/common/GoogleButton";
 import { ErrorBox } from "../components/common/ErrorMessage";
 import { Heading } from "../components/common/Heading";
 import { Field } from "../components/common/Input";
@@ -9,6 +10,7 @@ import { Link } from "../components/common/Link";
 import { T } from "../components/common/Typography";
 import { CardPicker } from "../components/payment/CardPicker";
 import { api } from "../services/api";
+import { startGoogle } from "../services/googleAuth";
 import { s } from "../theme/styles";
 import { color } from "../theme/tokens";
 import { Catalog, User } from "../types/models";
@@ -21,11 +23,13 @@ export function Auth({
   catalog,
   go,
   onAuth,
+  destination = "profile",
 }: {
   mode: string;
   catalog: Catalog;
   go: Navigate;
   onAuth: (t: string, u: User) => void;
+  destination?: string;
 }) {
   // Use one form for both routes, with registration-only contact fields.
   const register = mode === "register";
@@ -41,13 +45,27 @@ export function Auth({
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const googleSignIn = async () => {
+    if (busy || googleBusy) return;
+    setGoogleBusy(true);
+    setError("");
+    try {
+      await startGoogle(destination, register ? "register" : "login");
+      if (Platform.OS !== "web") go("google-return");
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
   // Update a single form field without replacing the remaining contact details.
   const set = (key: keyof typeof form, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
   // Submit the active form and let the server validate account credentials.
   const submit = async () => {
     // Prevent duplicate sign-in or registration submissions.
-    if (busy) return;
+    if (busy || googleBusy) return;
     setBusy(true);
     setError("");
     try {
@@ -93,6 +111,16 @@ export function Auth({
       />
       <View style={{ gap: 16 }}>
         <ErrorBox message={error} />
+        {catalog.googleAuth && (
+          <>
+            <GoogleButton loading={googleBusy} disabled={busy} onPress={googleSignIn} />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View style={[s.line, { flex: 1 }]} />
+              <T style={{ color: color.muted, fontSize: 12 }}>or continue with email</T>
+              <View style={[s.line, { flex: 1 }]} />
+            </View>
+          </>
+        )}
         {register && (
           <>
             <Field
@@ -169,7 +197,7 @@ export function Auth({
             busy ? "Please wait…" : register ? "Create account" : "Sign in"
           }
           loading={busy}
-          disabled={busy}
+          disabled={busy || googleBusy}
           onPress={submit}
         />
         <View style={{ alignItems: "center" }}>

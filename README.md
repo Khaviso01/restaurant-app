@@ -6,9 +6,6 @@ Feasts at K allows customers to discover meals, customise their orders, check ou
 
 The project uses React Native and Expo for the customer application and React Native Web for the administration dashboard. Both applications communicate with a shared Node.js REST API, backed by PostgreSQL in production or SQLite for local development.
 
-> **Developer:** Khaviso Vutshila Vukeya  
-> **Repository:** [Feasts at K — GitHub](https://github.com/Khaviso01/restaurant-app)
-
 ## Table of contents
 
 - [Project links and design resources](#project-links-and-design-resources)
@@ -28,9 +25,10 @@ The project uses React Native and Expo for the customer application and React Na
 - [Troubleshooting](#troubleshooting)
 - [Security and maintenance](#security-and-maintenance)
 
-## Project links and design resources
+## Administrator Login
 
-<!-- Replace each uppercase URL placeholder with your actual share link before submitting the project. Ensure the intended reviewers have permission to open each file. -->
+ADMIN_EMAIL=admin@feastsatk.co.za
+ADMIN_PASSWORD=FeastsAtK@2026!
 
 ### Application and repository
 
@@ -43,7 +41,7 @@ The project uses React Native and Expo for the customer application and React Na
 
 The admin dashboard requires authorised staff credentials. Do not include an administrator password in this README or in publicly shared submission files.
 
-### Figma design
+### Figma designs
 
 | Design deliverable | Link |
 | --- | --- |
@@ -54,8 +52,6 @@ The admin dashboard requires authorised staff credentials. Do not include an adm
 | Tablet wireframes | [View tablet wireframes](PASTE_FIGMA_TABLET_WIREFRAMES_URL_HERE) |
 | Desktop wireframes | [View desktop wireframes](PASTE_FIGMA_DESKTOP_WIREFRAMES_URL_HERE) |
 | Interactive prototype | [Open interactive Figma prototype](PASTE_FIGMA_PROTOTYPE_URL_HERE) |
-
-If multiple deliverables are pages within the same Figma project, use page-specific or prototype share links where possible.
 
 ### Google Drive
 

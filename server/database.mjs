@@ -135,6 +135,22 @@ export async function ensureSchema(db) {
   // Create the storage tables and indexes without overwriting existing restaurant data.
   await db.exec(`
     CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL,profile TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS google_identities (
+      subject TEXT PRIMARY KEY,
+      user_id TEXT UNIQUE NOT NULL REFERENCES users(id)
+    );
+    CREATE TABLE IF NOT EXISTS google_oauth_flows (
+      state TEXT PRIMARY KEY,
+      secret_hash TEXT NOT NULL,
+      receipt_hash TEXT,
+      verifier TEXT NOT NULL,
+      nonce TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      status TEXT NOT NULL,
+      identity TEXT,
+      expires BIGINT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS google_oauth_expiry ON google_oauth_flows(expires);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),expires BIGINT NOT NULL);
     CREATE TABLE IF NOT EXISTS password_resets (user_id TEXT PRIMARY KEY REFERENCES users(id),token_hash TEXT UNIQUE NOT NULL,expires BIGINT NOT NULL);
     CREATE TABLE IF NOT EXISTS auth_limits (key TEXT PRIMARY KEY,window_start BIGINT NOT NULL,attempts INTEGER NOT NULL);
