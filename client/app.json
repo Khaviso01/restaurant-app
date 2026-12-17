@@ -4,6 +4,7 @@
     "slug": "feasts-at-k",
     "version": "2.0.0",
     "orientation": "default",
+    "icon": "./assets/feasts-at-k-devicon.png",
     "platforms": [
       "ios",
       "android",

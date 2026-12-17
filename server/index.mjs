@@ -1,33 +1,33 @@
-import { createGoogleOAuth } from "./google-oauth.mjs";
-import { createPaystack } from "./paystack.mjs";
 import {
-  createPaymentService,
-  activePayment,
-  lockCustomer,
-} from "./payment-service.mjs";
-import { testCards, findTestCard } from "./test-payments.mjs";
-import http from "node:http";
-import {
-  createMailer,
-  resetMessage,
-  changedMessage,
-  orderMessage,
-  queueEmail,
-  startOutbox,
-} from "./email.mjs";
-import { openDatabase, ensureSchema } from "./database.mjs";
-import { IMAGE_ROUTE, MAX_MENU_BODY_BYTES, decodeMenuImage, storeMenuImage } from "./menu-images.mjs";
-import {
-  randomUUID,
+  createHash,
   randomBytes,
+  randomUUID,
   scryptSync,
   timingSafeEqual,
-  createHash,
 } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
-import { extname, resolve, dirname, sep } from "node:path";
+import http from "node:http";
+import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { seedMenu, restaurant } from "./seed.mjs";
+import { ensureSchema, openDatabase } from "./database.mjs";
+import {
+  changedMessage,
+  createMailer,
+  orderMessage,
+  queueEmail,
+  resetMessage,
+  startOutbox,
+} from "./email.mjs";
+import { createGoogleOAuth } from "./google-oauth.mjs";
+import { IMAGE_ROUTE, MAX_MENU_BODY_BYTES, decodeMenuImage, storeMenuImage } from "./menu-images.mjs";
+import {
+  activePayment,
+  createPaymentService,
+  lockCustomer,
+} from "./payment-service.mjs";
+import { createPaystack } from "./paystack.mjs";
+import { restaurant, seedMenu } from "./seed.mjs";
+import { findTestCard, testCards } from "./test-payments.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Hash opaque session and reset tokens before writing them to persistent storage.
@@ -273,7 +273,7 @@ export async function createServer({
     if (retired(e)) fail(403, "This account cannot use Google sign-in.");
     if (typeof body.password === "string" &&
       ((await limited("google-link-email:" + e, 10)) ||
-       (await limited("google-link-ip:" + req.socket.remoteAddress, 100))))
+        (await limited("google-link-ip:" + req.socket.remoteAddress, 100))))
       fail(429, "Too many attempts. Please try again later.");
     return db.transaction(async (tx) => {
       const linked = await tx.get(
@@ -342,17 +342,17 @@ export async function createServer({
   const orders = async (id) =>
     (id
       ? await db.all(
-          "SELECT data FROM orders WHERE user_id=? ORDER BY created DESC",
-          id,
-        )
+        "SELECT data FROM orders WHERE user_id=? ORDER BY created DESC",
+        id,
+      )
       : await db.all("SELECT data FROM orders ORDER BY created DESC")
     ).map((r) => parse(r.data));
   // Indexed lookup supports safe retries without duplicate orders.
   async function findOrderByRequest(userId, requestId) {
     const row = await db.get(
       "SELECT data FROM orders WHERE user_id=? AND " +
-        db.orderRequestExpression +
-        "=?",
+      db.orderRequestExpression +
+      "=?",
       userId,
       requestId,
     );
@@ -519,7 +519,7 @@ export async function createServer({
         fail(
           409,
           line.name +
-            " is no longer available. Please choose another meal from the menu.",
+          " is no longer available. Please choose another meal from the menu.",
         );
       // Recover selections from older order snapshots when original IDs are unavailable.
       let selections = line.selections;
@@ -532,15 +532,15 @@ export async function createServer({
           const options =
             groups.length === 1
               ? groups[0].options.filter(
-                  (option) => option.name === choice.name,
-                )
+                (option) => option.name === choice.name,
+              )
               : [];
           if (options.length !== 1)
             fail(
               409,
               "The customisations for " +
-                line.name +
-                " have changed. Please customise it again from the menu.",
+              line.name +
+              " have changed. Please customise it again from the menu.",
             );
           (selections[groups[0].id] ||= []).push(options[0].id);
         }
@@ -849,7 +849,7 @@ export async function createServer({
         const result = await db.transaction(async (tx) => {
           const row = await tx.get(
             "SELECT * FROM users WHERE email=?" +
-              (tx.kind === "postgresql" ? " FOR UPDATE" : ""),
+            (tx.kind === "postgresql" ? " FOR UPDATE" : ""),
             e,
           );
           const valid = verifyPassword(
@@ -1046,17 +1046,17 @@ export async function createServer({
             ...(await makeOrder(u, body, requestId)),
             payment: testCard
               ? {
-                  mode: "test-card",
-                  status: "Paid (test)",
-                  reference: undefined,
-                  brand: testCard.brand,
-                  last4: testCard.last4,
-                }
+                mode: "test-card",
+                status: "Paid (test)",
+                reference: undefined,
+                brand: testCard.brand,
+                last4: testCard.last4,
+              }
               : {
-                  mode: "cash-on-delivery",
-                  status: "Due on delivery",
-                  reference: undefined,
-                },
+                mode: "cash-on-delivery",
+                status: "Due on delivery",
+                reference: undefined,
+              },
           };
           const { id, created } = order;
           order.payment.reference = id;
@@ -1182,7 +1182,7 @@ export async function createServer({
           const order = await db.transaction(async (tx) => {
             const row = await tx.get(
               "SELECT data FROM orders WHERE id=?" +
-                (tx.kind === "postgresql" ? " FOR UPDATE" : ""),
+              (tx.kind === "postgresql" ? " FOR UPDATE" : ""),
               o[1],
             );
             if (!row || !visibleOrder(parse(row.data)))
@@ -1270,12 +1270,33 @@ export async function createServer({
     }
   });
   // Stop the email worker before closing the database connection.
-  server.on("close", () =>
-    outbox
-      .stop()
-      .then(() => db.close())
-      .catch(() => console.error("Database close failed.")),
-  );
+  // Wait for email and database cleanup before reporting server shutdown.
+  const closeHttpServer = server.close.bind(server);
+  let cleanup;
+
+  server.close = (callback) =>
+    closeHttpServer((error) => {
+      if (error) {
+        callback?.(error);
+        return;
+      }
+
+      cleanup ??= (async () => {
+        try {
+          await outbox.stop();
+        } finally {
+          await db.close();
+        }
+      })();
+
+      cleanup.then(
+        () => callback?.(),
+        (error) => {
+          console.error("Database close failed.");
+          callback?.(error);
+        },
+      );
+    });
   return server;
 }
 if (
