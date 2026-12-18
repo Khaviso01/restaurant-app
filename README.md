@@ -6,6 +6,10 @@ Feasts at K allows customers to discover meals, customise their orders, check ou
 
 The project uses React Native and Expo for the customer application and React Native Web for the administration dashboard. Both applications communicate with a shared Node.js REST API, backed by PostgreSQL in production or SQLite for local development. Google OAuth/OpenID Connect complements email-and-password authentication for customers, Paystack handles hosted card checkout, and Resend delivers transactional emails.
 
+# Application Preview
+
+<img src="./client/assets/feasts-at-k-preview.png" width=500>
+
 ## Table of contents
 
 - [Project links and design resources](#project-links-and-design-resources)
