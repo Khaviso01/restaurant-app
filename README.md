@@ -40,13 +40,13 @@ The admin dashboard requires authorised admin credentials. Configure the initial
 
 | Design deliverable | Link |
 | --- | --- |
-| Information architecture | [View information architecture](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&t=EL3Kr1jKxFqrsbxu-1) |
-| User flow diagrams | [View user flows](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&t=EL3Kr1jKxFqrsbxu-1) |
-| Moodboard and visual direction | [View moodboard](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&t=EL3Kr1jKxFqrsbxu-1) |
-| Mobile wireframes | [View mobile wireframes](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&t=EL3Kr1jKxFqrsbxu-1) |
-| Tablet wireframes | [View tablet wireframes](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&t=EL3Kr1jKxFqrsbxu-1) |
-| Desktop wireframes | [View desktop wireframes](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&t=EL3Kr1jKxFqrsbxu-1) |
-| Interactive prototype | [Open interactive Figma prototype](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&t=EL3Kr1jKxFqrsbxu-1) |
+| Information architecture | [View information architecture](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=1-27367&p=f&t=pOYyryjpYKERCWo4-0) |
+| User flow diagrams | [View user flows](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=1-27367&p=f&t=pOYyryjpYKERCWo4-0) |
+| Moodboard and visual direction | [View moodboard](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=1-27367&p=f&t=pOYyryjpYKERCWo4-0) |
+| Mobile wireframes | [View mobile wireframes](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=1-14573&p=f&t=pOYyryjpYKERCWo4-0) |
+| Tablet wireframes | [View tablet wireframes](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=1-14573&p=f&t=pOYyryjpYKERCWo4-0) |
+| Desktop wireframes | [View desktop wireframes](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=1-14573&p=f&t=pOYyryjpYKERCWo4-0) |
+| Interactive prototype | [Open interactive Figma prototype](https://www.figma.com/design/vz7beH9aYOolab3X9uAL2B/Restaurant-App---Feasts-at-K?node-id=0-1&p=f&t=pOYyryjpYKERCWo4-0) |
 
 ## Features
 
