@@ -4,27 +4,35 @@ import { color } from "../../theme/tokens";
 import { CardBox } from "./Card";
 import { T } from "./Typography";
 
-// A compact, branded indeterminate loading state for initial app requests.
+// Compact, branded loading indicator for initial application requests.
+// Branded loading state with configurable spinner styling and supporting text.
 export function LoadingState({
   label,
   detail,
+  bare = false,
 }: {
   label: string;
   detail?: string;
+  bare?: boolean;
 }) {
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}
+      style={{
+        alignItems: "center",
+        gap: 12,
+        paddingVertical: 12,
+      }}
     >
+      {/* Toggle the spinner background and border using the bare prop. */}
       <View
         style={{
           width: 56,
           height: 56,
           borderRadius: 28,
-          backgroundColor: "#FFFFFF",
-          borderWidth: 1,
+          backgroundColor: bare ? "transparent" : "#FFFFFF",
+          borderWidth: bare ? 0 : 1,
           borderColor: color.border,
           alignItems: "center",
           justifyContent: "center",
@@ -32,17 +40,22 @@ export function LoadingState({
       >
         <ActivityIndicator size="small" color={color.ink} />
       </View>
+
       <T weight="medium" style={{ fontSize: 15 }}>
         {label}
       </T>
+
+      {/* Display additional loading information when provided. */}
       {detail && (
-        <T style={{ color: color.muted, textAlign: "center" }}>{detail}</T>
+        <T style={{ color: color.muted, textAlign: "center" }}>
+          {detail}
+        </T>
       )}
     </View>
   );
 }
 
-// Skeletons reserve the same card space while account data is loading.
+// Animated placeholders preserve the order layout while account data loads.
 export function OrderSkeleton({
   label,
   compact = false,
@@ -50,9 +63,10 @@ export function OrderSkeleton({
   label: string;
   compact?: boolean;
 }) {
-  // Keep one animated opacity value across loading renders.
+  // Preserve the animated opacity value across component renders.
   const opacity = useRef(new Animated.Value(0.55)).current;
-  // Loop the placeholder fade animation until the skeleton unmounts.
+
+  // Create a continuous fade animation using the native animation driver.
   useEffect(() => {
     const pulse = Animated.loop(
       Animated.sequence([
@@ -70,9 +84,13 @@ export function OrderSkeleton({
         }),
       ]),
     );
+
     pulse.start();
+
+    // Stop the animation when the skeleton unmounts.
     return () => pulse.stop();
   }, [opacity]);
+
   return (
     <View
       accessibilityRole="progressbar"
@@ -80,6 +98,8 @@ export function OrderSkeleton({
       style={{ gap: 12 }}
     >
       <T style={{ color: color.muted }}>{label}</T>
+
+      {/* Render two placeholders using either compact rows or full order cards. */}
       {[0, 1].map((index) =>
         compact ? (
           <Animated.View
@@ -104,6 +124,7 @@ export function OrderSkeleton({
                   backgroundColor: "#E6E3DC",
                 }}
               />
+
               <View
                 style={{
                   width: 125,
@@ -113,6 +134,7 @@ export function OrderSkeleton({
                 }}
               />
             </View>
+
             <View
               style={{
                 width: 68,
@@ -133,6 +155,8 @@ export function OrderSkeleton({
                   backgroundColor: "#E6E3DC",
                 }}
               />
+
+              {/* Reserve space for the order image and item information. */}
               <View
                 style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
               >
@@ -144,6 +168,7 @@ export function OrderSkeleton({
                     backgroundColor: "#E6E3DC",
                   }}
                 />
+
                 <View style={{ flex: 1, gap: 8 }}>
                   <View
                     style={{
@@ -153,6 +178,7 @@ export function OrderSkeleton({
                       backgroundColor: "#E6E3DC",
                     }}
                   />
+
                   <View
                     style={{
                       width: "55%",
@@ -163,6 +189,7 @@ export function OrderSkeleton({
                   />
                 </View>
               </View>
+
               <View
                 style={{
                   height: 38,
