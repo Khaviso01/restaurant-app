@@ -80,6 +80,7 @@ function CustomerLayout() {
           </>
         ) : (
           <LoadingState
+            bare
             label="Getting your feast ready…"
             detail="Fresh flavours are on the way."
           />

@@ -4,8 +4,7 @@ import { color } from "../../theme/tokens";
 import { CardBox } from "./Card";
 import { T } from "./Typography";
 
-// Compact, branded loading indicator for initial application requests.
-// Branded loading state with configurable spinner styling and supporting text.
+// Compact, branded loading state with configurable spinner container styling.
 export function LoadingState({
   label,
   detail,
@@ -19,13 +18,9 @@ export function LoadingState({
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      style={{
-        alignItems: "center",
-        gap: 12,
-        paddingVertical: 12,
-      }}
+      style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}
     >
-      {/* Toggle the spinner background and border using the bare prop. */}
+      {/* Remove the spinner background and border when bare mode is enabled. */}
       <View
         style={{
           width: 56,
@@ -45,17 +40,15 @@ export function LoadingState({
         {label}
       </T>
 
-      {/* Display additional loading information when provided. */}
+      {/* Display optional supporting information during loading. */}
       {detail && (
-        <T style={{ color: color.muted, textAlign: "center" }}>
-          {detail}
-        </T>
+        <T style={{ color: color.muted, textAlign: "center" }}>{detail}</T>
       )}
     </View>
   );
 }
 
-// Animated placeholders preserve the order layout while account data loads.
+// Animated skeletons preserve the order layout while account data loads.
 export function OrderSkeleton({
   label,
   compact = false,
@@ -87,7 +80,7 @@ export function OrderSkeleton({
 
     pulse.start();
 
-    // Stop the animation when the skeleton unmounts.
+    // Stop the animation when the component unmounts.
     return () => pulse.stop();
   }, [opacity]);
 
@@ -99,7 +92,7 @@ export function OrderSkeleton({
     >
       <T style={{ color: color.muted }}>{label}</T>
 
-      {/* Render two placeholders using either compact rows or full order cards. */}
+      {/* Render two placeholders using compact rows or full order cards. */}
       {[0, 1].map((index) =>
         compact ? (
           <Animated.View
