@@ -144,9 +144,6 @@ export function AppDownloadSection() {
               }}
               secondary
             />
-            <T style={{ color: "#B9B9B5", fontSize: 12 }}>
-              Android devices · Direct APK download
-            </T>
           </View>
         </View>
         <PhonePreview wide={wide} />

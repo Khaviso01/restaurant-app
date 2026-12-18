@@ -32,6 +32,7 @@ data/
 *.pfx
 credentials.json
 *.mobileprovision
+/downloads/feasts-at-k.apk
 
 # The signed public Android release belongs at downloads/feasts-at-k.apk.
 *.apk
