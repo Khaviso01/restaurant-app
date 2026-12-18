@@ -28,11 +28,12 @@ The project uses React Native and Expo for the customer application and React Na
 
 ## Project links and design resources
 
-### Google Drive
+### Google Drive Resources and Web Service
 
 | Resource | Link |
 | --- | --- |
 | Android APK | [Download Android application](https://drive.google.com/drive/u/0/folders/17yjF4PPLlApjzZhpS8lQSAkYc8sJUTyj) |
+| Web Service | [Website](https://feasts-at-k.onrender.com/) |
 
 The admin dashboard requires authorised admin credentials. Configure the initial administrator through the private root `.env` file (or Render's environment settings).
 
