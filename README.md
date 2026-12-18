@@ -6,10 +6,6 @@ Feasts at K allows customers to discover meals, customise their orders, check ou
 
 The project uses React Native and Expo for the customer application and React Native Web for the administration dashboard. Both applications communicate with a shared Node.js REST API, backed by PostgreSQL in production or SQLite for local development. Google OAuth/OpenID Connect complements email-and-password authentication for customers, Paystack handles hosted card checkout, and Resend delivers transactional emails.
 
-## Application preview
-
-<img src="./client/assets/feasts-at-k-preview.png" alt="Feasts at K mobile application preview" width="500">
-
 ## Table of contents
 
 - [Application preview](#application-preview)
@@ -26,6 +22,10 @@ The project uses React Native and Expo for the customer application and React Na
 - [Testing and verification](#testing-and-verification)
 - [Deployment](#deployment)
 
+## Application preview
+
+<img src="./client/assets/feasts-at-k-preview.png" alt="Feasts at K mobile application preview" width="700">
+
 ## Project links and design resources
 
 ### Google Drive
@@ -34,7 +34,7 @@ The project uses React Native and Expo for the customer application and React Na
 | --- | --- |
 | Android APK | [Download Android application](https://drive.google.com/drive/u/0/folders/17yjF4PPLlApjzZhpS8lQSAkYc8sJUTyj) |
 
-The admin dashboard requires authorised staff credentials. Configure the initial administrator through the private root `.env` file (or Render's environment settings), not this README. For assessment, provide authorised reviewers with temporary access privately, and revoke or rotate it afterwards.
+The admin dashboard requires authorised admin credentials. Configure the initial administrator through the private root `.env` file (or Render's environment settings).
 
 ### Figma designs
 
@@ -89,7 +89,6 @@ The admin dashboard requires authorised staff credentials. Configure the initial
 8. The customer receives an order confirmation screen and, when configured, a confirmation email.
 9. The customer can revisit their order history, review the current order status, save an order as a favourite or start a new order using an earlier one.
 
-The same application session and profile model are used for both authentication methods. Traditional email and password login and password recovery remain available. On an installed native app, the external browser shows **Open Feasts at K** to return to the application and finish signing in.
 
 ### Administrator workflow
 
@@ -105,8 +104,6 @@ The supported order statuses are:
 ```text
 Pending > Preparing > Out for delivery > Delivered
 ```
-
-Both applications share the same API and database. An administrator's changes do not require a new application build: customers see changes when their catalogue is refreshed or fetched again. This is not a real-time push-notification system; a customer may need to refresh the page or reopen the menu.
 
 ## Technology stack
 
@@ -209,13 +206,11 @@ git clone https://github.com/Khaviso01/restaurant-app.git
 cd restaurant-app
 ```
 
-To open the cloned folder in Visual Studio Code (if the VS Code command-line launcher is installed):
+To open the cloned folder:
 
 ```powershell
 code .
 ```
-
-The `git clone` command downloads the repository, and `cd restaurant-app` moves you into its root directory. If the repository is private, authenticate with a GitHub account that has access. If you already have the project, open your existing repository instead.
 
 Run the remaining setup commands from the repository root.
 
@@ -230,7 +225,7 @@ notepad .env
 
 Enter a private administrator email address and strong, unique password.
 
-The initial administrator is created during database initialisation. Changing the environment password after an account already exists does not reset that existing account. Use the supported password recovery flow or an authorised account-maintenance procedure to change an existing password.
+The initial administrator is created during database initialisation. Use the supported password recovery flow or an authorised account-maintenance procedure to change an existing password.
 
 ### Step 3: Install dependencies
 
@@ -260,8 +255,6 @@ Wait for the server to report that Feasts at K is running. Keep the terminal ope
 | Administrator dashboard | [http://localhost:3000/admin](http://localhost:3000/admin) |
 | API health check | [http://localhost:3000/api/health](http://localhost:3000/api/health) |
 | Public catalogue JSON | [http://localhost:3000/api/catalog](http://localhost:3000/api/catalog) |
-
-Customers can register through the website with email and password or choose Google after configuring OAuth.
 
 ### When do changes require a rebuild?
 
@@ -369,12 +362,6 @@ The updated schema contains the following **13 application tables**, including t
 | `payment_intents` | Pending and processed Paystack payment references |
 | `favourites` | Customer favourite order relationships |
 
-### Moving an existing SQLite database to PostgreSQL
-
-The repository includes an optional migration script, `server/migrate-sqlite.mjs`. It can copy supported local data, including uploaded images, into an **empty** PostgreSQL database.
-
-Back up the SQLite database directory, stop services that use the source and destination, and follow the instructions in [docs/HOSTING.md](docs/HOSTING.md). Resolve pending payments before migration. The migration refuses an occupied target; permanent Google identity links are preserved for migrated customers. Login sessions and in-flight Google OAuth flows are not transferred.
-
 ## Expo development
 
 The customer app can be developed without rebuilding the production web export after every source edit.
@@ -407,8 +394,6 @@ Choose the API URL appropriate for the device:
 | Physical phone using the local API | `http://YOUR_COMPUTER_LAN_IP:3000` |
 | Physical phone using deployed API | `https://YOUR-SERVICE.onrender.com` |
 
-On the Windows computer, use `ipconfig` to find the active network adapter's IPv4 address. For a physical device on the local network, ensure that both devices can reach each other and that the computer permits the API port through its firewall. A phone's `localhost` refers to the phone itself, not the laptop.
-
 ### Start the customer app
 
 From inside `client/`:
@@ -430,8 +415,6 @@ Choose the appropriate Expo CLI option:
 - Press **i** to open an iOS simulator on macOS.
 - Scan the QR code with a compatible Expo Go application if the installed version supports this project's SDK. Otherwise, create and install an Expo development build.
 
-For native OAuth, use an installed development build or APK with a reachable HTTPS backend. To clear the Expo development server's cache when troubleshooting:
-
 ```powershell
 npx expo start --clear
 ```
@@ -447,8 +430,6 @@ npm run dev:admin
 The admin application is designed for browsers; only the customer application is packaged as the mobile APK.
 
 ## Building the Android APK
-
-A web export and a mobile APK are different build artifacts. `npm run build` creates the two browser applications.
 
 Use Expo Application Services (EAS) to create a signed customer APK that can be installed directly on Android devices.
 
