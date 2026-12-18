@@ -5,7 +5,7 @@ import {
   scryptSync,
   timingSafeEqual,
 } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import http from "node:http";
 import { dirname, extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -101,7 +101,6 @@ export async function createServer({
     email: process.env.ADMIN_EMAIL,
     password: process.env.ADMIN_PASSWORD,
   },
-  downloadDir = resolve(root, "downloads"),
 } = {}) {
   // Fail startup when production requires a database or email provider that is missing.
   if (!databaseUrl && !dbPath && process.env.REQUIRE_DATABASE_URL === "true")
@@ -667,35 +666,32 @@ export async function createServer({
         });
         return res.end(method === "HEAD" ? undefined : bytes);
       }
-      // Serve only the approved APK filename. Stream large releases rather than buffering them.
+     
+      // Redirect Android downloads to the externally hosted APK.
       if (p.startsWith("/downloads/")) {
         if (p !== "/downloads/feasts-at-k.apk") {
           return send(404, { error: "Download not found." });
         }
+
         if (method !== "GET" && method !== "HEAD") {
           res.setHeader("Allow", "GET, HEAD");
           return send(405, { error: "Method not allowed." });
         }
-        // Confirm that the approved Android installer exists before starting a download.
-        const file = resolve(downloadDir, "feasts-at-k.apk");
-        const info = statSync(file, { throwIfNoEntry: false });
-        if (!info?.isFile()) {
+
+        const downloadUrl = process.env.APK_DOWNLOAD_URL;
+
+        if (!downloadUrl) {
           return send(404, {
             error: "The Android app is not available for download yet.",
           });
         }
-        res.writeHead(200, {
-          "Content-Type": "application/vnd.android.package-archive",
-          "Content-Disposition": 'attachment; filename="feasts-at-k.apk"',
-          "Content-Length": info.size,
-          "Cache-Control": "no-cache",
+
+        res.writeHead(302, {
+          Location: downloadUrl,
+          "Cache-Control": "no-store",
         });
-        // Return only headers for HEAD requests; stream the file for actual downloads.
-        if (method === "HEAD") return res.end();
-        const stream = createReadStream(file);
-        stream.on("error", (error) => res.destroy(error));
-        res.on("close", () => stream.destroy());
-        return stream.pipe(res);
+
+        return res.end();
       }
       if (!p.startsWith("/api/")) {
         // Each application has its own static bundle and asset namespace.

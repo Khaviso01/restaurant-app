@@ -37,3 +37,6 @@ credentials.json
 # The signed public Android release belongs at downloads/feasts-at-k.apk.
 *.apk
 !downloads/feasts-at-k.apk
+
+# Expo-generated TypeScript declarations
+expo-env.d.ts
