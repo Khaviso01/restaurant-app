@@ -1,10 +1,10 @@
 # Feasts at K
 
-**A full-stack restaurant ordering application and administration dashboard.**
+**A full-stack restaurant ordering application and administration site.**
 
-Feasts at K allows customers to discover meals, customise their orders, check out, track order fulfilment and reorder their favourites. A separate, role-protected administration dashboard enables restaurant staff to manage the menu, upload food photographs, update order statuses and monitor delivered-order revenue.
+Feasts at K restaurant app allows customers to discover meals, customise their orders, check out, track order fulfilment and reorder their favourites. A separate, role-protected administration dashboard enables restaurant staff to manage the menu, upload food photographs, update order statuses and monitor delivered-order revenue.
 
-The project uses React Native and Expo for the customer application and React Native Web for the administration dashboard. Both applications communicate with a shared Node.js REST API, backed by PostgreSQL in production or SQLite for local development. Google OAuth/OpenID Connect complements email-and-password authentication for customers, Paystack handles hosted card checkout, and Resend delivers transactional emails.
+The project uses React Native and Expo for the customer application and React Native Web for the administration dashboard.
 
 ## Table of contents
 
