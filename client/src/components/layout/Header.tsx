@@ -11,10 +11,8 @@ import { Link } from "../common/Link";
 import { T } from "../common/Typography";
 import { Logo } from "./Logo";
 
-// Shared primary navigation items across desktop and mobile layouts.
 const navItems = ["Home", "Menu"];
 
-// Reusable styling for header controls and the cart quantity badge.
 export const styles = StyleSheet.create({
   iconButton: {
     height: 40,
@@ -38,7 +36,7 @@ export const styles = StyleSheet.create({
   },
 });
 
-// Responsive customer header with navigation, search, cart and account access.
+// Responsive header with desktop-only cart and account controls.
 export function Header({
   page,
   count,
@@ -57,8 +55,6 @@ export function Header({
   requireUser: Navigate;
 }) {
   const { wide } = useLayout();
-
-  // Manage the collapsible navigation menu on smaller screens.
   const [mobileNav, setMobileNav] = useState(false);
 
   return (
@@ -79,8 +75,7 @@ export function Header({
           <Logo />
         </Pressable>
 
-        {/* Display desktop navigation with active page highlighting. */}
-        {wide ? (
+        {wide && (
           <View style={[s.row, { gap: 27 }]}>
             {navItems.map((n) => (
               <Pressable
@@ -106,7 +101,7 @@ export function Header({
               </Pressable>
             ))}
           </View>
-        ) : null}
+        )}
 
         <View style={s.row}>
           <Pressable
@@ -117,22 +112,25 @@ export function Header({
             <Search size={19} color={color.ink} />
           </Pressable>
 
-          {/* Display the current cart quantity when items are present. */}
-          <Pressable
-            accessibilityLabel={"Cart, " + count + " items"}
-            onPress={() => go("cart")}
-            style={styles.iconButton}
-          >
-            <ShoppingBag size={19} color={color.ink} />
+          {/* Mobile customers access the cart through bottom navigation. */}
+          {wide && (
+            <Pressable
+              accessibilityLabel={`Cart, ${count} items`}
+              onPress={() => go("cart")}
+              style={styles.iconButton}
+            >
+              <ShoppingBag size={19} color={color.ink} />
 
-            {count > 0 && (
-              <View style={styles.count}>
-                <T style={{ color: "white", fontSize: 10 }}>{count}</T>
-              </View>
-            )}
-          </Pressable>
+              {count > 0 && (
+                <View style={styles.count}>
+                  <T style={{ color: "#fff", fontSize: 10 }}>
+                    {count > 99 ? "99+" : count}
+                  </T>
+                </View>
+              )}
+            </Pressable>
+          )}
 
-          {/* Switch between desktop account access and mobile navigation controls. */}
           {wide ? (
             <Button
               label={user ? "Account" : "Sign in"}
@@ -142,6 +140,7 @@ export function Header({
           ) : (
             <Pressable
               accessibilityLabel="Open navigation"
+              accessibilityState={{ expanded: mobileNav }}
               onPress={() => setMobileNav((v) => !v)}
               style={styles.iconButton}
             >
@@ -151,7 +150,7 @@ export function Header({
         </View>
       </View>
 
-      {/* Render mobile navigation and collapse it after selecting a destination. */}
+      {/* Collapse mobile navigation after selecting a destination. */}
       {mobileNav && !wide && (
         <View style={{ paddingTop: 12, gap: 8 }}>
           {navItems.map((n) => (
