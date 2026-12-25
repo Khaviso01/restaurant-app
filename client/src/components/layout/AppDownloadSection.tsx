@@ -1,13 +1,15 @@
 import { Download } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, Linking, StyleSheet, View } from "react-native";
 import { useLayout } from "../../hooks/useLayout";
-import { downloadAndroidApp } from "../../services/downloadService";
 import { s } from "../../theme/styles";
 import { color } from "../../theme/tokens";
 import { Button } from "../common/Button";
 import { useToast } from "../common/Toast";
 import { T } from "../common/Typography";
+
+const APK_DOWNLOAD_URL =
+  "https://drive.google.com/drive/folders/17yjF4PPLlApjzZhpS8lQSAkYc8sJUTyj";
 
 // A branded phone preview uses a real screen capture of the Feasts at K menu.
 function PhonePreview({ wide }: { wide: boolean }) {
@@ -16,11 +18,13 @@ function PhonePreview({ wide }: { wide: boolean }) {
   const screenWidth = phoneWidth - 18;
   const scale = screenWidth / 375;
   const preview = require("../../../assets/app-preview.png");
+
   // The original menu screenshot contains an obsolete eyebrow between rows 90 and 120.
   // Display the header and menu content without that strip, preserving the original photos.
   const headerEnd = 90;
   const menuStart = 120;
   const imageStyle = { width: screenWidth, height: 812 * scale };
+
   return (
     <View
       style={[
@@ -65,22 +69,23 @@ function PhonePreview({ wide }: { wide: boolean }) {
 export function AppDownloadSection() {
   const { wide, width } = useLayout();
   const notify = useToast();
-  // Guard the download request against rapid repeated presses.
+
+  // Prevent repeated presses while opening the download link.
   const pending = useRef(false);
   const [downloading, setDownloading] = useState(false);
 
-  // Check APK availability before starting a browser download and report failures.
+  // Redirect users directly to the Google Drive APK folder.
   async function onDownload() {
     if (pending.current) return;
+
     pending.current = true;
     setDownloading(true);
+
     try {
-      await downloadAndroidApp();
-    } catch (error) {
+      await Linking.openURL(APK_DOWNLOAD_URL);
+    } catch {
       notify(
-        error instanceof Error
-          ? error.message
-          : "Unable to download the app. Please try again.",
+        "Unable to open the download link. Please try again.",
         "error",
       );
     } finally {
@@ -131,7 +136,7 @@ export function AppDownloadSection() {
           <View style={{ alignSelf: wide ? "flex-start" : "stretch", gap: 10 }}>
             <Button
               label={
-                downloading ? "Preparing download…" : "Download Android APK"
+                downloading ? "Opening Google Drive…" : "Download Android APK"
               }
               onPress={onDownload}
               loading={downloading}
